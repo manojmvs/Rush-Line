@@ -62,8 +62,8 @@ interface SelectRaceScreenProps {
 }
 
 const TRACK_SUBTITLES: Record<TrackId, string> = {
-  'offroad-track': 'Rolling Hills & Dirt Rally',
-  'hill-track': 'Alpine Mountain Pass',
+  'offroad-track': 'Area 83 · 18-Turn Dirt Circuit',
+  'hill-track': 'Shiradi · 28-Turn Forest Pass',
   'city-track': 'Italian Piazza & Vicoli',
   'riverside-track': 'Emerald River Bend',
   'stadium-track': 'Floodlit Arena Bowl',

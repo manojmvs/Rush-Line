@@ -96,8 +96,8 @@ const TRACK_OBJECTIVES: Record<TrackId, { challenge: string; tip: string }> = {
     tip: 'Steer hard into corners to auto-drift and hit JUMP lanes for massive airtime + Nitro!',
   },
   'hill-track': {
-    challenge: 'Master steep alpine climbs, split pass diversions & tight downhill drift switchbacks.',
-    tip: 'Tap brake while turning into hairpins to kick out a fast automatic apex drift.',
+    challenge: 'Conquer 28 forested Shiradi Ghat switchbacks (+685 m climb) above the misty turquoise river valley.',
+    tip: 'Trail-brake smoothly into mountain hairpins to hold crisp drifts along the red-white kerbs.',
   },
   'city-track': {
     challenge: 'Thread downtown split-boulevard diversions & drift 90° street corners at full attack.',
@@ -188,10 +188,6 @@ export function RaceHud({
   const prevCountdownRef = useRef<number>(telemetry.countdown);
   const [lapBanner, setLapBanner] = useState<{ lap: number; isFinal: boolean; isStart: boolean } | null>(null);
 
-  // Track dynamic climate shifts to display a brief non-blocking weather alert
-  const prevWeatherRef = useRef<ActiveWeather | undefined>(telemetry.activeWeather);
-  const [weatherBanner, setWeatherBanner] = useState<ActiveWeather | null>(null);
-
   // Track Last Man Standing lap-end eliminations for dramatic knockout banner
   const prevElimTsRef = useRef<number>(0);
   const [elimBanner, setElimBanner] = useState<{
@@ -204,11 +200,9 @@ export function RaceHud({
   useEffect(() => {
     if (telemetry.finished || showObjective) {
       setLapBanner(null);
-      setWeatherBanner(null);
       setElimBanner(null);
       prevLapRef.current = 0;
       prevCountdownRef.current = telemetry.countdown;
-      prevWeatherRef.current = telemetry.activeWeather;
       prevElimTsRef.current = telemetry.lastEliminated?.timestamp ?? 0;
       return;
     }
@@ -230,22 +224,7 @@ export function RaceHud({
       const t = window.setTimeout(() => setLapBanner(null), 2400);
       return () => window.clearTimeout(t);
     }
-  }, [telemetry.lap, telemetry.totalLaps, telemetry.countdown, telemetry.finished, showObjective, telemetry.activeWeather, telemetry.lastEliminated?.timestamp]);
-
-  useEffect(() => {
-    const nextW = telemetry.activeWeather;
-    if (!nextW || telemetry.finished || showObjective || telemetry.countdown > 0) {
-      prevWeatherRef.current = nextW;
-      return;
-    }
-    if (prevWeatherRef.current && prevWeatherRef.current !== nextW) {
-      prevWeatherRef.current = nextW;
-      setWeatherBanner(nextW);
-      const t = window.setTimeout(() => setWeatherBanner(null), 2600);
-      return () => window.clearTimeout(t);
-    }
-    prevWeatherRef.current = nextW;
-  }, [telemetry.activeWeather, telemetry.countdown, telemetry.finished, showObjective]);
+  }, [telemetry.lap, telemetry.totalLaps, telemetry.countdown, telemetry.finished, showObjective, telemetry.lastEliminated?.timestamp]);
 
   useEffect(() => {
     const elim = telemetry.lastEliminated;
@@ -603,13 +582,6 @@ export function RaceHud({
     rain: 'RAIN',
     snow: 'SNOW',
     mist: 'MIST',
-  };
-
-  const weatherGripHint: Record<ActiveWeather, string> = {
-    clear: 'DRY GRIP 100%',
-    mist: 'DAMP MIST · LOW VISIBILITY',
-    rain: 'WET ASPHALT · SLIPPERY',
-    snow: 'SNOWY SURFACE · LOW GRIP',
   };
 
   const confettiPieces = [
@@ -1080,7 +1052,7 @@ export function RaceHud({
                     <span>TRACK &amp; CLIMATE</span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-slate-200 mt-1 leading-snug">
-                    {trackObjective.challenge} Weather: {climateMode === 'dynamic' ? 'Single Forecast Shift' : weatherLabel[activeWeather]}.
+                    {trackObjective.challenge} Weather: {weatherLabel[activeWeather]}.
                   </p>
                 </div>
 
@@ -1158,7 +1130,7 @@ export function RaceHud({
         </div>
       )}
 
-      {/* LIVE LAP CONTINUATION, KNOCKOUT & CLIMATE SHIFT BANNERS (Non-blocking center-top cues!) */}
+      {/* LIVE LAP CONTINUATION & KNOCKOUT BANNERS (Non-blocking center-top cues!) */}
       {telemetry.countdown <= 0 && !telemetry.finished && !paused && !showObjective && (
         <div className="self-center flex flex-col items-center gap-2 pointer-events-none">
           {elimBanner && isLastManStanding && (
@@ -1169,24 +1141,6 @@ export function RaceHud({
                   LAP {elimBanner.lap} KNOCKOUT: {elimBanner.name.toUpperCase()} ELIMINATED (#{elimBanner.rank}) ·{' '}
                   <span className="text-[#FFD014]">{aliveRacers} LEFT</span>
                 </span>
-              </div>
-            </div>
-          )}
-
-          {weatherBanner && (
-            <div className="-skew-x-12 px-4 py-1 bg-[#0B1424]/92 border border-sky-400/75 shadow-[0_6px_20px_rgba(56,189,248,0.3)]">
-              <div className="skew-x-12 flex items-center gap-2 text-[11px] sm:text-xs font-display italic font-black text-white tracking-wider whitespace-nowrap">
-                {weatherBanner === 'rain' ? (
-                  <CloudRain className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-                ) : weatherBanner === 'snow' ? (
-                  <Snowflake className="w-3.5 h-3.5 text-cyan-200 shrink-0" />
-                ) : weatherBanner === 'mist' ? (
-                  <CloudFog className="w-3.5 h-3.5 text-slate-200 shrink-0" />
-                ) : (
-                  <Sun className="w-3.5 h-3.5 text-[#FFD014] shrink-0" />
-                )}
-                <span className="text-sky-300">CLIMATE SHIFT: {weatherLabel[weatherBanner]}</span>
-                <span className="text-slate-300">· {weatherGripHint[weatherBanner]}</span>
               </div>
             </div>
           )}
@@ -1785,7 +1739,7 @@ export function RaceHud({
                     : trackId === 'offroad-track'
                     ? 'Rolling Hills Dirt Rally'
                     : trackId === 'hill-track'
-                    ? 'Alpine Mountain Pass'
+                    ? 'Shiradi Mountain Pass'
                     : trackId === 'city-track'
                     ? 'Italian Cobblestone Street'
                     : trackId === 'riverside-track'

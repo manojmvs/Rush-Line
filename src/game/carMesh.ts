@@ -8,6 +8,8 @@ export interface CarMeshRig {
   spinWheels: THREE.Object3D[];
   brakeLightMat: THREE.MeshStandardMaterial;
   nitroFlames: THREE.Mesh[];
+  steeringWheel?: THREE.Object3D;
+  driverHead?: THREE.Object3D;
   dispose: () => void;
 }
 
@@ -351,8 +353,11 @@ function getArchSpanHalfZ(wheelR: number, archR: number, sillY: number): number 
 
 export function buildVehicleMesh(
   config: VehicleConfig,
-  options?: { lowPower?: boolean }
+  options?: { lowPower?: boolean; vehicleStyle?: 'car' | 'gokart' }
 ): CarMeshRig {
+  if (options?.vehicleStyle === 'gokart') {
+    return buildGoKartMesh(config, { lowPower: options.lowPower });
+  }
   const lowPower = options?.lowPower ?? false;
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
@@ -1595,6 +1600,652 @@ export function buildVehicleMesh(
     spinWheels,
     brakeLightMat,
     nitroFlames,
+    dispose: () => {
+      disposables.forEach((d) => d.dispose());
+    },
+  };
+}
+
+/**
+ * Authentic open-wheel CIK-FIA Racing Go-Kart with exposed tubular chromoly steel chassis,
+ * sculpted aero nose cone & Nassau steering fairing, twin contoured side pods, visible
+ * solid rear live axle with disc brake & chain drive, side-mounted finned 2-stroke kart
+ * engine with curved chrome expansion exhaust, racing bucket seat, animated 3-spoke kart
+ * steering wheel, seated helmeted kart driver, and fat open-wheel racing slick tyres.
+ */
+export function buildGoKartMesh(
+  config: VehicleConfig,
+  options?: { lowPower?: boolean }
+): CarMeshRig {
+  const lowPower = options?.lowPower ?? false;
+  const root = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  root.add(bodyGroup);
+
+  const disposables: Array<{ dispose: () => void }> = [];
+  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+    disposables.push(g);
+    return g;
+  };
+  const trackMat = <T extends THREE.Material>(m: T): T => {
+    disposables.push(m);
+    return m;
+  };
+
+  // Authentic compact racing go-kart proportions (100% open wheels, zero body penetration!)
+  const frontZ = 0.92;
+  const rearZ = -0.80;
+  const frontR = 0.22;
+  const rearR = 0.25;
+  const frontW = 0.22;
+  const rearW = 0.34;
+  const frontWheelX = 0.74;
+  const rearWheelX = 0.76;
+  const bevSegs = lowPower ? 1 : 2;
+
+  // PBR Materials (honoring player/AI paint, accent, rim & caliper finishes!)
+  const paintRoughness =
+    config.paintFinish === 'matte' ? 0.58 : config.paintFinish === 'metallic' ? 0.22 : 0.14;
+  const paintMetalness =
+    config.paintFinish === 'matte' ? 0.18 : config.paintFinish === 'metallic' ? 0.78 : 0.26;
+  const clearcoat = config.paintFinish === 'matte' ? 0.08 : 1.0;
+
+  const paintMat = trackMat(
+    lowPower
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color(config.primaryColor),
+          roughness: paintRoughness,
+          metalness: paintMetalness,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(config.primaryColor),
+          roughness: paintRoughness,
+          metalness: paintMetalness,
+          clearcoat,
+          clearcoatRoughness: 0.08,
+        })
+  );
+
+  const accentMat = trackMat(
+    lowPower
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color(config.accentColor),
+          roughness: 0.24,
+          metalness: 0.48,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(config.accentColor),
+          roughness: 0.22,
+          metalness: 0.52,
+          clearcoat: 0.85,
+        })
+  );
+
+  // Tubular chromoly steel frame finish (glossy powder-coated charcoal/titanium contrast)
+  const frameMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x262d38,
+      roughness: 0.28,
+      metalness: 0.82,
+    })
+  );
+
+  const chromeMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.14,
+      metalness: 0.94,
+    })
+  );
+
+  const alloyMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xb8c4d0,
+      roughness: 0.30,
+      metalness: 0.86,
+    })
+  );
+
+  const carbonMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x151922,
+      roughness: 0.48,
+      metalness: 0.28,
+    })
+  );
+
+  const matteBlackMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x0f131a,
+      roughness: 0.82,
+      metalness: 0.12,
+    })
+  );
+
+  const suitMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1b2230,
+      roughness: 0.84,
+      metalness: 0.04,
+    })
+  );
+
+  const whitePlateMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.24,
+      metalness: 0.05,
+    })
+  );
+
+  const visorMat = trackMat(
+    lowPower
+      ? new THREE.MeshStandardMaterial({
+          color: 0x091322,
+          roughness: 0.08,
+          metalness: 0.65,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0x091322,
+          roughness: 0.05,
+          metalness: 0.42,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.03,
+        })
+  );
+
+  const brakeLightMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: 0xdc2626,
+      emissiveIntensity: 0.85,
+      roughness: 0.18,
+    })
+  );
+
+  const caliperMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: new THREE.Color(config.caliperColor),
+      roughness: 0.26,
+      metalness: 0.45,
+    })
+  );
+
+  const rimMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: new THREE.Color(config.rimColor),
+      roughness: 0.22,
+      metalness: 0.86,
+    })
+  );
+
+  const tireMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x161920,
+      roughness: 0.88,
+      metalness: 0.04,
+    })
+  );
+
+  const addBox = (
+    w: number,
+    h: number,
+    d: number,
+    mat: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+    castShadow = !lowPower
+  ): THREE.Mesh => {
+    const geo = trackGeo(new THREE.BoxGeometry(w, h, d));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = true;
+    bodyGroup.add(mesh);
+    return mesh;
+  };
+
+  const addCyl = (
+    rTop: number,
+    rBot: number,
+    h: number,
+    segs: number,
+    mat: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+    castShadow = !lowPower
+  ): THREE.Mesh => {
+    const geo = trackGeo(new THREE.CylinderGeometry(rTop, rBot, h, segs));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = true;
+    bodyGroup.add(mesh);
+    return mesh;
+  };
+
+  // =========================================================================
+  // 1. TUBULAR CHROMOLY STEEL RACING CHASSIS FRAME & CARBON FLOOR PAN
+  // =========================================================================
+  for (const side of [-1, 1]) {
+    const railCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.20, 0.16, 1.24),
+      new THREE.Vector3(side * 0.22, 0.16, 0.86),
+      new THREE.Vector3(side * 0.36, 0.15, 0.42),
+      new THREE.Vector3(side * 0.42, 0.15, -0.34),
+      new THREE.Vector3(side * 0.40, 0.18, -0.82),
+      new THREE.Vector3(side * 0.34, 0.22, -1.16),
+    ]);
+    const railGeo = trackGeo(new THREE.TubeGeometry(railCurve, lowPower ? 14 : 22, 0.032, 8, false));
+    const railMesh = new THREE.Mesh(railGeo, frameMat);
+    railMesh.castShadow = !lowPower;
+    bodyGroup.add(railMesh);
+
+    // Side-pod nerf mounting bars linking chassis rail to side pod
+    addCyl(0.022, 0.022, 0.26, 8, chromeMat, side * 0.48, 0.17, 0.28, 0, 0, Math.PI / 2, false);
+    addCyl(0.022, 0.022, 0.26, 8, chromeMat, side * 0.48, 0.17, -0.22, 0, 0, Math.PI / 2, false);
+  }
+
+  // Front cross-beam, footwell bar & rear bearing cross-member
+  addCyl(0.030, 0.030, 1.04, 10, frameMat, 0, 0.18, frontZ, 0, 0, Math.PI / 2);
+  addCyl(0.026, 0.026, 0.56, 8, frameMat, 0, 0.16, 0.52, 0, 0, Math.PI / 2, false);
+  addCyl(0.028, 0.028, 0.84, 8, frameMat, 0, 0.17, -0.44, 0, 0, Math.PI / 2, false);
+
+  // Ribbed matte carbon floor pan tray (sits strictly inside main rails!)
+  addBox(0.68, 0.035, 1.56, carbonMat, 0, 0.135, 0.16);
+  addBox(0.42, 0.032, 0.42, carbonMat, 0, 0.14, 0.98, 0, 0, 0, false);
+
+  // Twin drilled aluminum foot pedals (right throttle, left brake)
+  addBox(0.07, 0.18, 0.025, alloyMat, 0.13, 0.25, 0.90, -0.28, 0, 0, false);
+  addBox(0.07, 0.18, 0.025, alloyMat, -0.13, 0.25, 0.90, -0.28, 0, 0, false);
+
+  // Iconic full-width CIK-FIA Rear Protective Bumper (spans behind wide rear slicks!)
+  addBox(1.74, 0.22, 0.11, matteBlackMat, 0, 0.25, -1.21);
+  addBox(1.58, 0.055, 0.125, accentMat, 0, 0.30, -1.22, 0, 0, 0, false);
+  for (const side of [-1, 1]) {
+    addCyl(0.024, 0.024, 0.42, 8, chromeMat, side * 0.40, 0.22, -1.00, Math.PI / 2, 0, 0, false);
+  }
+  // Glowing red FIA rain / brake LED bar centered on the rear bumper!
+  addBox(0.46, 0.075, 0.05, brakeLightMat, 0, 0.26, -1.27, 0, 0, 0, false);
+
+  // =========================================================================
+  // 2. SCULPTED CIK-FIA AERO NOSE CONE, NASSAU FAIRING & TWIN SIDE PODS
+  // =========================================================================
+  // Front Aero Nose Bumper (strictly ahead of front tires: frontZ + frontR = 1.14, bumper starts at z = 1.19!)
+  const noseGeo = trackGeo(
+    makeExtrudedProfile(
+      [
+        [1.19, 0.12],
+        [1.52, 0.13],
+        [1.55, 0.25],
+        [1.42, 0.36],
+        [1.22, 0.38],
+        [1.19, 0.26],
+      ],
+      1.18,
+      0.032,
+      0.028,
+      bevSegs
+    )
+  );
+  const noseMesh = new THREE.Mesh(noseGeo, paintMat);
+  noseMesh.castShadow = !lowPower;
+  noseMesh.receiveShadow = true;
+  bodyGroup.add(noseMesh);
+
+  // Front aero nose dark bumper lip & racing accent blade
+  addBox(1.24, 0.045, 0.16, matteBlackMat, 0, 0.11, 1.46, 0, 0, 0, false);
+  addBox(0.92, 0.04, 0.10, accentMat, 0, 0.34, 1.42, 0.32, 0, 0, false);
+  for (const side of [-1, 1]) {
+    addBox(0.18, 0.12, 0.06, matteBlackMat, side * 0.38, 0.22, 1.54, 0, side * 0.14, 0, false);
+  }
+
+  // Swept Nassau Front Steering Fairing + Crisp White Race Number Plate!
+  const nassauGeo = trackGeo(
+    makeExtrudedProfile(
+      [
+        [0.54, 0.68],
+        [0.64, 0.72],
+        [1.22, 0.38],
+        [1.22, 0.26],
+        [0.64, 0.50],
+        [0.54, 0.56],
+      ],
+      0.42,
+      0.028,
+      0.024,
+      bevSegs
+    )
+  );
+  const nassauMesh = new THREE.Mesh(nassauGeo, paintMat);
+  nassauMesh.castShadow = !lowPower;
+  nassauMesh.receiveShadow = true;
+  bodyGroup.add(nassauMesh);
+
+  // Number plate panel & accent stripes on the sloped Nassau nose
+  addBox(0.30, 0.022, 0.36, whitePlateMat, 0, 0.585, 0.90, 0.54, 0, 0, false);
+  addBox(0.055, 0.026, 0.24, accentMat, -0.04, 0.59, 0.90, 0.54, 0, 0, false);
+  addBox(0.055, 0.026, 0.24, accentMat, 0.06, 0.59, 0.90, 0.54, 0, 0, false);
+
+  // Twin Sculpted Aero Side Pods (positioned strictly between front & rear tyres: z = -0.34..+0.44!)
+  const podGeo = trackGeo(
+    makeExtrudedProfile(
+      [
+        [-0.34, 0.13],
+        [0.44, 0.14],
+        [0.48, 0.24],
+        [0.34, 0.39],
+        [-0.24, 0.41],
+        [-0.36, 0.34],
+      ],
+      0.26,
+      0.026,
+      0.024,
+      bevSegs
+    )
+  );
+  for (const side of [-1, 1]) {
+    const pod = new THREE.Mesh(podGeo, paintMat);
+    pod.position.x = side * 0.63;
+    pod.castShadow = !lowPower;
+    pod.receiveShadow = true;
+    bodyGroup.add(pod);
+
+    // Contrasting racing stripe & recessed black aero vent along each side pod
+    addBox(0.032, 0.065, 0.62, accentMat, side * 0.77, 0.28, 0.05, 0, 0, 0, false);
+    addBox(0.035, 0.11, 0.16, matteBlackMat, side * 0.765, 0.23, 0.30, 0, 0, 0, false);
+  }
+
+  // =========================================================================
+  // 3. EXPOSED DRIVETRAIN: LIVE REAR AXLE, DISC BRAKE, SPROCKET & TIE-RODS
+  // =========================================================================
+  // Solid machined steel rear live axle spanning right across both rear hubs
+  addCyl(0.028, 0.028, rearWheelX * 2 - 0.12, 12, chromeMat, 0, rearR, rearZ, 0, 0, Math.PI / 2, false);
+  // Slotted central rear brake disc rotor + colored hydraulic brake caliper
+  addCyl(0.145, 0.145, 0.028, 18, alloyMat, -0.14, rearR, rearZ, 0, 0, Math.PI / 2, false);
+  addBox(0.075, 0.11, 0.12, caliperMat, -0.14, rearR + 0.08, rearZ - 0.06, 0, 0, 0, false);
+  // Rear anodized drive sprocket & dark chain strip running to engine clutch
+  addCyl(0.13, 0.13, 0.022, 16, accentMat, 0.36, rearR, rearZ, 0, 0, Math.PI / 2, false);
+  addBox(0.03, 0.045, 0.46, matteBlackMat, 0.36, rearR + 0.04, -0.58, -0.12, 0, 0, false);
+
+  // Front steering knuckles & angled chrome tie-rods
+  for (const side of [-1, 1]) {
+    addCyl(0.024, 0.024, 0.16, 8, alloyMat, side * 0.56, frontR, frontZ, 0, 0, side * 0.12, false);
+    addCyl(0.015, 0.015, 0.54, 8, chromeMat, side * 0.28, 0.23, frontZ - 0.10, 0, side * 0.22, Math.PI / 2, false);
+  }
+
+  // =========================================================================
+  // 4. SIDE-MOUNTED 2-STROKE RACING KART ENGINE, EXHAUST & RADIATOR
+  // =========================================================================
+  // Right-side finned aluminum kart engine block (classic Rotax/X30 layout!)
+  addBox(0.24, 0.18, 0.28, matteBlackMat, 0.38, 0.28, -0.36);
+  // Stacked cooling-fin aluminum cylinder head
+  for (let fin = 0; fin < 4; fin++) {
+    addBox(0.22, 0.024, 0.24, alloyMat, 0.38, 0.39 + fin * 0.042, -0.36, 0, 0, 0, false);
+  }
+  addCyl(0.024, 0.024, 0.07, 8, whitePlateMat, 0.38, 0.57, -0.36, 0, 0, 0, false); // spark plug
+  // Black cylindrical racing intake airbox tilted beside engine
+  addCyl(0.068, 0.068, 0.26, 12, matteBlackMat, 0.44, 0.42, -0.14, Math.PI / 2 - 0.32, 0, 0, false);
+
+  // Curved chrome expansion-chamber exhaust header wrapping around rear to titanium muffler!
+  const exhaustCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.42, 0.44, -0.46),
+    new THREE.Vector3(0.50, 0.44, -0.74),
+    new THREE.Vector3(0.40, 0.38, -0.96),
+    new THREE.Vector3(0.26, 0.35, -1.12),
+  ]);
+  const exhaustGeo = trackGeo(new THREE.TubeGeometry(exhaustCurve, 14, 0.042, 10, false));
+  const exhaustMesh = new THREE.Mesh(exhaustGeo, chromeMat);
+  exhaustMesh.castShadow = !lowPower;
+  bodyGroup.add(exhaustMesh);
+  // Rear brushed-alloy racing silencer canister
+  addCyl(0.058, 0.052, 0.28, 12, alloyMat, 0.26, 0.35, -1.10, Math.PI / 2, 0, 0);
+
+  // Left-side angled aluminum water radiator
+  addBox(0.11, 0.34, 0.24, alloyMat, -0.41, 0.36, -0.30, -0.24, 0, 0);
+  addBox(0.115, 0.28, 0.18, matteBlackMat, -0.41, 0.36, -0.30, -0.24, 0, 0, false);
+
+  // Nitro exhaust flame cone aligned to the kart muffler tip!
+  const flameGeo = trackGeo(new THREE.ConeGeometry(0.085, 0.64, 8));
+  flameGeo.rotateX(-Math.PI / 2);
+  flameGeo.translate(0, 0, -0.30);
+  const flameMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const nitroFlame = new THREE.Mesh(flameGeo, flameMat);
+  nitroFlame.position.set(0.26, 0.35, -1.24);
+  nitroFlame.visible = false;
+  bodyGroup.add(nitroFlame);
+  const nitroFlames: THREE.Mesh[] = [nitroFlame];
+
+  // =========================================================================
+  // 5. BUCKET SEAT, STEERING COLUMN & ANIMATED RACING STEERING WHEEL
+  // =========================================================================
+  // Fiberglass high-bolster karting bucket seat
+  addBox(0.44, 0.07, 0.44, carbonMat, 0, 0.20, -0.12);
+  addBox(0.42, 0.48, 0.07, carbonMat, 0, 0.42, -0.38, -0.36, 0, 0);
+  for (const side of [-1, 1]) {
+    addBox(0.06, 0.36, 0.38, carbonMat, side * 0.22, 0.34, -0.18, -0.18, 0, side * 0.12);
+  }
+
+  // Angled chrome steering shaft rising from front cross-member into cockpit
+  addCyl(0.022, 0.022, 0.68, 10, chromeMat, 0, 0.44, 0.64, -0.92, 0, 0, false);
+
+  // Animated 3-spoke flat-bottom kart steering wheel (rotates around local Z!)
+  const steeringPivot = new THREE.Group();
+  steeringPivot.position.set(0, 0.64, 0.36);
+  steeringPivot.rotation.x = -0.64; // tilted ergonomically toward driver
+
+  const wheelRimGeo = trackGeo(new THREE.TorusGeometry(0.155, 0.022, 8, 20));
+  const wheelRim = new THREE.Mesh(wheelRimGeo, matteBlackMat);
+  steeringPivot.add(wheelRim);
+
+  // Colored top-center steering alignment marker band
+  const topMarkGeo = trackGeo(new THREE.BoxGeometry(0.036, 0.052, 0.052));
+  const topMark = new THREE.Mesh(topMarkGeo, accentMat);
+  topMark.position.set(0, 0.155, 0);
+  steeringPivot.add(topMark);
+
+  // 3 metallic racing spokes + center hub + digital MyChron lap-timer dash screen
+  const spokeHGeo = trackGeo(new THREE.BoxGeometry(0.28, 0.026, 0.018));
+  const spokeH = new THREE.Mesh(spokeHGeo, alloyMat);
+  const spokeVGeo = trackGeo(new THREE.BoxGeometry(0.026, 0.15, 0.018));
+  const spokeV = new THREE.Mesh(spokeVGeo, alloyMat);
+  spokeV.position.set(0, -0.075, 0);
+  const dashGeo = trackGeo(new THREE.BoxGeometry(0.11, 0.065, 0.028));
+  const dash = new THREE.Mesh(dashGeo, carbonMat);
+  dash.position.set(0, 0.045, 0.016);
+  const screenMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 1.1,
+      roughness: 0.2,
+    })
+  );
+  const screenGeo = trackGeo(new THREE.BoxGeometry(0.088, 0.042, 0.012));
+  const screen = new THREE.Mesh(screenGeo, screenMat);
+  screen.position.set(0, 0.045, 0.028);
+  steeringPivot.add(spokeH, spokeV, dash, screen);
+  bodyGroup.add(steeringPivot);
+
+  // =========================================================================
+  // 6. SEATED RACING KART DRIVER (SUIT, GLOVES & ANIMATED HELMET!)
+  // =========================================================================
+  // Seated driver torso leaning back inside bucket seat
+  addBox(0.36, 0.44, 0.22, suitMat, 0, 0.55, -0.22, -0.24, 0, 0);
+  // Racing suit chest & shoulder accent panels (matches kart team colors!)
+  addBox(0.37, 0.14, 0.23, paintMat, 0, 0.67, -0.24, -0.24, 0, 0, false);
+  addBox(0.12, 0.42, 0.232, accentMat, 0, 0.55, -0.22, -0.24, 0, 0, false);
+
+  // Seated legs & racing boots extending forward toward the foot pedals
+  for (const side of [-1, 1]) {
+    // Thigh
+    addCyl(0.075, 0.068, 0.42, 10, suitMat, side * 0.11, 0.28, 0.14, Math.PI / 2 - 0.16, 0, 0, false);
+    // Lower leg / shin
+    addCyl(0.062, 0.052, 0.46, 10, suitMat, side * 0.12, 0.27, 0.56, Math.PI / 2 + 0.18, 0, 0, false);
+    // Racing boot
+    addBox(0.09, 0.14, 0.16, accentMat, side * 0.125, 0.24, 0.80, -0.25, 0, 0, false);
+
+    // Upper arm + bent forearm + racing glove gripping steering wheel!
+    addCyl(0.056, 0.050, 0.30, 8, paintMat, side * 0.22, 0.64, -0.08, 1.05, side * -0.18, 0, false);
+    addCyl(0.048, 0.042, 0.32, 8, suitMat, side * 0.19, 0.61, 0.18, Math.PI / 2 - 0.08, side * -0.16, 0, false);
+    addBox(0.07, 0.07, 0.08, accentMat, side * 0.15, 0.64, 0.35, 0, 0, 0, false);
+  }
+
+  // Aerodynamic Racing Helmet (subtle corner head-turn animation!)
+  const driverHead = new THREE.Group();
+  driverHead.position.set(0, 0.90, -0.24);
+
+  const neckGeo = trackGeo(new THREE.CylinderGeometry(0.065, 0.078, 0.12, 10));
+  const neck = new THREE.Mesh(neckGeo, matteBlackMat);
+  neck.position.set(0, -0.06, 0.01);
+  driverHead.add(neck);
+
+  const helmetGeo = trackGeo(new THREE.SphereGeometry(0.165, lowPower ? 14 : 20, lowPower ? 12 : 16));
+  helmetGeo.scale(0.95, 1.02, 1.12);
+  const helmet = new THREE.Mesh(helmetGeo, paintMat);
+  helmet.position.set(0, 0.06, 0.01);
+  helmet.castShadow = !lowPower;
+  driverHead.add(helmet);
+
+  // Chin guard & glossy dark-tinted wrap-around racing visor
+  const chinGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.09, 0.16));
+  const chin = new THREE.Mesh(chinGeo, paintMat);
+  chin.position.set(0, 0.005, 0.11);
+  driverHead.add(chin);
+
+  const visorGeo = trackGeo(new THREE.CylinderGeometry(0.166, 0.162, 0.092, 16, 1, true, -Math.PI * 0.42, Math.PI * 0.84));
+  const visor = new THREE.Mesh(visorGeo, visorMat);
+  visor.position.set(0, 0.075, 0.028);
+  driverHead.add(visor);
+
+  // Helmet center racing stripe + rear aero spoiler lip
+  const hStripeGeo = trackGeo(new THREE.BoxGeometry(0.055, 0.03, 0.30));
+  const hStripe = new THREE.Mesh(hStripeGeo, accentMat);
+  hStripe.position.set(0, 0.215, -0.01);
+  const hWingGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.03, 0.08));
+  const hWing = new THREE.Mesh(hWingGeo, whitePlateMat);
+  hWing.position.set(0, 0.12, -0.17);
+  hWing.rotation.x = 0.22;
+  driverHead.add(hStripe, hWing);
+
+  bodyGroup.add(driverHead);
+
+  // =========================================================================
+  // 7. OPEN-WHEEL FAT KART SLICK TYRES & DEEP-DISH RACING RIMS
+  // =========================================================================
+  const buildKartWheelGeoSet = (r: number, w: number) => {
+    const segs = lowPower ? 16 : 22;
+    const tireGeo = trackGeo(new THREE.CylinderGeometry(r, r, w, segs));
+    tireGeo.rotateZ(Math.PI / 2);
+
+    const rimR = r * 0.56; // authentic small 5-inch kart rims with fat slick sidewalls!
+    const rimBarrelGeo = trackGeo(new THREE.CylinderGeometry(rimR, rimR, w + 0.012, 16));
+    rimBarrelGeo.rotateZ(Math.PI / 2);
+
+    const rimLipGeo = trackGeo(new THREE.TorusGeometry(rimR * 0.94, 0.016, 8, 16));
+    rimLipGeo.rotateY(Math.PI / 2);
+
+    const hubGeo = trackGeo(new THREE.CylinderGeometry(rimR * 0.34, rimR * 0.34, w + 0.026, 10));
+    hubGeo.rotateZ(Math.PI / 2);
+
+    const spokeGeo = trackGeo(new THREE.BoxGeometry(w + 0.02, rimR * 1.82, 0.032));
+    const discGeo = trackGeo(new THREE.CylinderGeometry(rimR * 0.90, rimR * 0.90, w + 0.02, 16));
+    discGeo.rotateZ(Math.PI / 2);
+
+    return { r, w, rimR, tireGeo, rimBarrelGeo, rimLipGeo, hubGeo, spokeGeo, discGeo };
+  };
+
+  const frontSet = buildKartWheelGeoSet(frontR, frontW);
+  const rearSet = buildKartWheelGeoSet(rearR, rearW);
+
+  const frontWheels: THREE.Group[] = [];
+  const spinWheels: THREE.Object3D[] = [];
+
+  const wheelDefs = [
+    { x: -frontWheelX, z: frontZ, front: true, side: -1, set: frontSet },
+    { x: frontWheelX, z: frontZ, front: true, side: 1, set: frontSet },
+    { x: -rearWheelX, z: rearZ, front: false, side: -1, set: rearSet },
+    { x: rearWheelX, z: rearZ, front: false, side: 1, set: rearSet },
+  ];
+
+  for (const wp of wheelDefs) {
+    const steerPivot = new THREE.Group();
+    steerPivot.position.set(wp.x, wp.set.r, wp.z);
+
+    const spinGroup = new THREE.Group();
+    const tire = new THREE.Mesh(wp.set.tireGeo, tireMat);
+    tire.castShadow = !lowPower;
+    spinGroup.add(tire);
+
+    const barrel = new THREE.Mesh(wp.set.rimBarrelGeo, matteBlackMat);
+    const lip = new THREE.Mesh(wp.set.rimLipGeo, rimMat);
+    lip.position.x = wp.side * (wp.set.w * 0.46);
+    const hub = new THREE.Mesh(wp.set.hubGeo, rimMat);
+    spinGroup.add(barrel, lip, hub);
+
+    if (config.rimStyle === 'aero-disc') {
+      const disc = new THREE.Mesh(wp.set.discGeo, rimMat);
+      spinGroup.add(disc);
+    } else {
+      const spokeCount = config.rimStyle === 'turbine' ? 6 : 5;
+      for (let s = 0; s < spokeCount; s++) {
+        const spoke = new THREE.Mesh(wp.set.spokeGeo, rimMat);
+        spoke.rotation.x = (s / spokeCount) * Math.PI;
+        spinGroup.add(spoke);
+      }
+    }
+
+    steerPivot.add(spinGroup);
+    root.add(steerPivot);
+
+    if (wp.front) frontWheels.push(steerPivot);
+    spinWheels.push(spinGroup);
+  }
+
+  // =========================================================================
+  // 8. COMPACT GROUNDED CONTACT SHADOW PLANE
+  // =========================================================================
+  const shadowGeo = trackGeo(new THREE.PlaneGeometry(2.22, 3.15));
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: getContactShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.68,
+    })
+  );
+  const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
+  shadowPlane.position.set(0, 0.032, 0.08);
+  root.add(shadowPlane);
+
+  return {
+    root,
+    bodyGroup,
+    frontWheels,
+    spinWheels,
+    brakeLightMat,
+    nitroFlames,
+    steeringWheel: steeringPivot,
+    driverHead,
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

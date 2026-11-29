@@ -15,6 +15,7 @@ export interface WeatherSystemOptions {
   baseExposure: number;
   timeOfDay: TimeOfDay;
   climateMode: ClimateMode;
+  isDirtRoad?: boolean;
   lowPower?: boolean;
 }
 
@@ -29,6 +30,7 @@ export interface WeatherSystem {
   setClimateMode: (mode: ClimateMode) => void;
   getClimateMode: () => ClimateMode;
   getActiveWeather: () => ActiveWeather;
+  getRainIntensity: () => number;
   getGripMultiplier: () => number;
   dispose: () => void;
 }
@@ -95,6 +97,7 @@ export function createWeatherSystem(opts: WeatherSystemOptions): WeatherSystem {
     baseHemiIntensity,
     baseExposure,
     timeOfDay,
+    isDirtRoad = false,
     lowPower = false,
   } = opts;
 
@@ -243,30 +246,25 @@ export function createWeatherSystem(opts: WeatherSystemOptions): WeatherSystem {
     nextDynamicRaceWeatherIdx = (nextDynamicRaceWeatherIdx + 1) % RACE_CLIMATE_ROTATION.length;
   }
 
-  let activeWeather: ActiveWeather = climateMode === 'dynamic' ? 'clear' : climateMode;
-  let hasShiftedThisRace = climateMode !== 'dynamic';
-  let shiftTimer = 0;
+  // Run one single climate consistently across the entire track for the complete race (no mid-race shifts)
+  let activeWeather: ActiveWeather = climateMode === 'dynamic' ? raceTargetWeather : climateMode;
   let elapsed = 0;
   let initializedPos = false;
 
-  // Smooth weather weights (0..1)
+  // Smooth weather weights (0..1) initialized immediately to the active race climate
   let rainWeight = activeWeather === 'rain' ? 1 : 0;
   let snowWeight = activeWeather === 'snow' ? 1 : 0;
   let mistWeight = activeWeather === 'mist' ? 1 : 0;
 
   const setClimateMode = (nextMode: ClimateMode) => {
     climateMode = nextMode;
-    shiftTimer = 0;
     if (nextMode === 'dynamic') {
-      // Pick one single climate for this race and hold it cleanly (no multi-climate carousel)
       raceTargetWeather =
         RACE_CLIMATE_ROTATION[nextDynamicRaceWeatherIdx % RACE_CLIMATE_ROTATION.length];
       nextDynamicRaceWeatherIdx = (nextDynamicRaceWeatherIdx + 1) % RACE_CLIMATE_ROTATION.length;
       activeWeather = raceTargetWeather;
-      hasShiftedThisRace = true;
     } else {
       activeWeather = nextMode;
-      hasShiftedThisRace = true;
     }
   };
 
@@ -275,22 +273,13 @@ export function createWeatherSystem(opts: WeatherSystemOptions): WeatherSystem {
     focusX: number,
     focusY: number,
     focusZ: number,
-    allowCycle: boolean
+    _allowCycle: boolean
   ) => {
     const safeDt = Math.min(dt, 0.05);
     elapsed += safeDt;
 
-    // In dynamic mode, transition ONCE per race from clear skies into that race's single climate (Rain, Snow, or Mist)
-    if (climateMode === 'dynamic' && allowCycle && !hasShiftedThisRace) {
-      shiftTimer += safeDt;
-      if (shiftTimer >= 12) {
-        hasShiftedThisRace = true;
-        activeWeather = raceTargetWeather;
-      }
-    }
-
-    // Smooth blend weights
-    const damp = 1 - Math.exp(-0.95 * safeDt);
+    // Smooth blend weights (handles manual climate toggles while keeping a single steady climate all race)
+    const damp = 1 - Math.exp(-1.4 * safeDt);
     rainWeight += ((activeWeather === 'rain' ? 1 : 0) - rainWeight) * damp;
     snowWeight += ((activeWeather === 'snow' ? 1 : 0) - snowWeight) * damp;
     mistWeight += ((activeWeather === 'mist' ? 1 : 0) - mistWeight) * damp;
@@ -457,20 +446,26 @@ export function createWeatherSystem(opts: WeatherSystemOptions): WeatherSystem {
     renderer.toneMappingExposure =
       baseExposure * (1 - rainWeight * 0.08 - mistWeight * 0.05 + snowWeight * 0.04);
 
-    // Wet glossy road reflection during Rain, lightly frosted sheen during Snow
+    // Wet glossy road reflection during Rain on paved circuits; keep off-road dirt tracks matte damp earth!
     if (roadMaterial) {
-      const targetRoughness = THREE.MathUtils.clamp(
-        baseRoadRoughness - rainWeight * 0.46 + snowWeight * 0.08 - mistWeight * 0.06,
-        0.2,
-        0.95
-      );
-      const targetMetalness = THREE.MathUtils.clamp(
-        baseRoadMetalness + rainWeight * 0.24 + snowWeight * 0.04,
-        0.02,
-        0.38
-      );
-      roadMaterial.roughness = targetRoughness;
-      roadMaterial.metalness = targetMetalness;
+      if (isDirtRoad) {
+        roadMaterial.roughness = THREE.MathUtils.clamp(1.0 - rainWeight * 0.08, 0.9, 1.0);
+        roadMaterial.metalness = 0.0;
+        roadMaterial.envMapIntensity = 0.0;
+      } else {
+        const targetRoughness = THREE.MathUtils.clamp(
+          baseRoadRoughness - rainWeight * 0.46 + snowWeight * 0.08 - mistWeight * 0.06,
+          0.2,
+          0.95
+        );
+        const targetMetalness = THREE.MathUtils.clamp(
+          baseRoadMetalness + rainWeight * 0.24 + snowWeight * 0.04,
+          0.02,
+          0.38
+        );
+        roadMaterial.roughness = targetRoughness;
+        roadMaterial.metalness = targetMetalness;
+      }
     }
   };
 
@@ -495,6 +490,7 @@ export function createWeatherSystem(opts: WeatherSystemOptions): WeatherSystem {
     setClimateMode,
     getClimateMode: () => climateMode,
     getActiveWeather: () => activeWeather,
+    getRainIntensity: () => rainWeight,
     getGripMultiplier,
     dispose,
   };

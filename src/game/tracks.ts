@@ -27,6 +27,7 @@ export interface RampEvalResult {
   slopeY: number;
   progress: number;
   crestU: number;
+  rampStartIdx: number;
 }
 
 /**
@@ -109,6 +110,7 @@ export function evaluateTrackRampAt(
       slopeY,
       progress: u,
       crestU: r.crestU,
+      rampStartIdx: r.startIdx,
     };
   }
 
@@ -119,6 +121,7 @@ export function evaluateTrackRampAt(
     slopeY: 0,
     progress: 0,
     crestU: 0.72,
+    rampStartIdx: -1,
   };
 }
 
@@ -219,6 +222,17 @@ export interface BreakableProp {
   hitCooldown?: number;
 }
 
+export interface TrackWaterPothole {
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  rz: number;
+  cosYaw: number;
+  sinYaw: number;
+  sampleIdx: number;
+}
+
 export interface BuiltTrack {
   id: TrackId;
   timeOfDay: TimeOfDay;
@@ -227,6 +241,8 @@ export interface BuiltTrack {
   samples: SplineSample[];
   ramps: TrackRamp[];
   diversions: TrackDiversion[];
+  waterPotholes: TrackWaterPothole[];
+  setRainPuddlesWeight: (rainWeight: number) => void;
   poleColliders: TrackPoleCollider[];
   boxColliders: TrackBoxCollider[];
   breakables: BreakableProp[];
@@ -619,40 +635,83 @@ export function stepBreakables(breakables: BreakableProp[], dt: number): void {
 }
 
 const TRACK_CONTROL_POINTS: Record<TrackId, Array<[number, number, number]>> = {
-  // 1. Off-Road Track: Dramatic rally hills, sweeping drift hairpins, split diversions & big jump straightaways
+  // 1. Area 83 Raceway Off-Road Dirt Circuit: 18-turn clockwise woodland rally loop (~2.86 km, rolling forest hills)
   'offroad-track': [
-    [0, 0, 0],
-    [0, 0.8, -104],
-    [32, 11.5, -186],
-    [102, 2.2, -248],
-    [194, 17.5, -244],
-    [258, 5.2, -168],
-    [186, 15.5, -104],
-    [98, 3.2, -124],
-    [68, 13.5, -36],
-    [164, 2.0, 26],
-    [244, 14.5, 112],
-    [186, 3.2, 212],
-    [82, 10.5, 228],
-    [12, 1.8, 158],
-    [-4, 0, 82],
+    [-20, 0, 246],     // P0: Start/Finish Arch (flat bottom straight heading west)
+    [-126, 0, 246],    // P1: Braking zone into bottom-left Turn 1
+    [-214, 1.5, 212],  // P2: Sweeping north-west around bottom-left hairpin
+    [-222, 4.0, 140],  // P3: Apex of bottom-left hairpin turning east
+    [-142, 6.2, 118],  // P4: Sweeping straight heading east through woodland
+    [-68, 8.5, 96],    // P5: Inner bay curving north
+    [-60, 11.2, 14],   // P6: Climbing north along inner forest shelf
+    [-122, 13.5, -34], // P7: Bending west toward mid-left nose
+    [-228, 12.0, -14], // P8: Outer mid-left hairpin entry
+    [-258, 14.5, -80], // P9: Westernmost outer sweeping bend
+    [-212, 18.5, -150],// P10: Climbing north-west forest hillside
+    [-220, 22.8, -228],// P11: Approaching north-west crest hairpin
+    [-162, 26.0, -264],// P12: Top-left northern summit hairpin
+    [-114, 24.5, -216],// P13: Dropping south-east out of top-left loop
+    [-112, 20.5, -138],// P14: Sweeping into central forest diagonal
+    [-34, 17.5, -94],  // P15: Fast central diagonal heading south-east
+    [46, 13.8, -24],   // P16: Continuing south-east between woodland fingers
+    [116, 10.5, 34],   // P17: Entering lower-right inner horseshoe U-turn
+    [174, 12.0, -2],   // P18: Apex of inner horseshoe bend
+    [114, 15.8, -62],  // P19: Climbing back north-west parallel to diagonal
+    [12, 20.2, -120],  // P20: Upper-center ridge heading north-west
+    [-68, 24.8, -190], // P21: Approaching top-center hairpin
+    [-62, 28.0, -258], // P22: Highest peak: top-center hairpin crest
+    [16, 27.2, -256],  // P23: Sweeping east across northern summit ridge
+    [84, 22.8, -186],  // P24: Dropping through upper-east switchback
+    [142, 19.2, -148], // P25: Passing beside wooden hillside viewing pavilion
+    [212, 20.5, -206], // P26: Sweeping north-east around upper corner
+    [256, 17.5, -148], // P27: Turning south onto fast eastern downhill
+    [254, 12.5, -44],  // P28: Laser-straight fast eastern downhill straight
+    [256, 7.5, 72],    // P29: Outer eastern sweeping bend
+    [214, 3.8, 152],   // P30: Sweeping south-west into lower-right S-bend
+    [172, 1.0, 232],   // P31: Final sweeping bend behind pit paddock
+    [96, 0, 246],      // P32: Straightening onto flat Start/Finish straight
   ],
-  // 2. Hill Track: Steep alpine mountain climb, summit ridge switchbacks & exhilarating downhill drift hairpins
+  // 2. Shiradi Hill Circuit: 28-turn closed-loop Western Ghats mountain pass (+685m climb) with river gorge & lush forest switchbacks
   'hill-track': [
-    [0, 0, 0],
-    [0, 4.2, -122],
-    [46, 15.5, -218],
-    [142, 26.5, -258],
-    [244, 36.0, -208],
-    [268, 39.0, -108],
-    [166, 29.5, -70],
-    [104, 21.5, -6],
-    [212, 27.5, 64],
-    [264, 16.5, 162],
-    [192, 9.2, 238],
-    [84, 14.2, 214],
-    [20, 4.5, 152],
-    [-6, 0, 78],
+    // Flat Start/Finish Straight on lower southern plateau (heading East +X, matching circuit arrows)
+    [0, 10.0, 232],
+    [88, 10.0, 232],
+    // East Canyon Switchbacks climbing high above the turquoise river valley
+    [156, 12.5, 226],
+    [172, 16.0, 178],
+    [118, 19.5, 146],
+    [136, 23.0, 96],
+    [208, 25.5, 106],
+    [248, 28.0, 66],
+    [192, 30.5, 22],
+    [254, 33.5, -18],
+    [282, 36.5, -74],
+    [216, 39.0, -108],
+    [168, 41.5, -150],
+    [232, 44.0, -196],
+    [248, 46.0, -242], // View Point 3 Summit Bluff overlooking the river gorge
+    // Northern High Mountain Crest & Double-Hairpin Ridge (Peak Elevation)
+    [182, 43.5, -252],
+    [132, 45.0, -284],
+    [84, 41.5, -244],
+    [36, 43.5, -278],
+    [-18, 45.5, -264],
+    [-22, 41.0, -214], // View Point 2 Rocky Overlook Hairpin
+    [-74, 38.5, -192],
+    [-126, 40.5, -222],
+    // Western Forest Switchbacks descending through dense Western Ghats jungle past View Point 1
+    [-166, 36.5, -184],
+    [-122, 32.5, -138],
+    [-186, 29.0, -106],
+    [-224, 25.5, -58],
+    [-156, 22.0, -24],
+    [-102, 19.5, 24],
+    [-168, 17.0, 62],  // View Point 1 Cliffside Gazebo Overlook
+    [-214, 14.5, 108],
+    [-168, 12.5, 152],
+    [-236, 11.0, 192],
+    [-202, 10.0, 232],
+    [-96, 10.0, 232],  // Straight run-up onto Start/Finish grid
   ],
   // 3. City Track: Fast metropolitan avenues weaving into tight Old-Town small streets, chicanes & 90° drift turns
   'city-track': [
@@ -766,65 +825,89 @@ function createRoadSurfaceTexture(
   const isEvening = timeOfDay === 'evening';
 
   if (trackId === 'offroad-track') {
-    // Stylized sunlit sandy-tan rally dirt with sculpted dark-brown tire ruts (matches reference art)
-    ctx.fillStyle = isNight ? '#5c4936' : isEvening ? '#be976c' : '#cfb186';
+    // Area 83 Raceway: Matte dry earthy terracotta/brown packed off-road dirt with deep tire ruts, gravel stones & raw dust
+    ctx.fillStyle = isNight ? '#46301f' : isEvening ? '#986036' : '#a86e42';
     ctx.fillRect(0, 0, 512, 512);
 
-    // Soft longitudinal sand-blended streaks along the road
-    for (let i = 0; i < 42; i++) {
+    // Uneven matte dry-soil & compacted clay patches (breaks up uniform flatness!)
+    for (let i = 0; i < 64; i++) {
       const x = Math.random() * 512;
-      const w = 10 + Math.random() * 26;
+      const w = 12 + Math.random() * 34;
       ctx.fillStyle =
-        i % 2 === 0
+        i % 3 === 0
           ? isNight
-            ? 'rgba(116, 92, 66, 0.16)'
-            : 'rgba(232, 208, 174, 0.24)'
+            ? 'rgba(84, 58, 38, 0.22)'
+            : 'rgba(196, 146, 98, 0.26)'
+          : i % 3 === 1
+          ? isNight
+            ? 'rgba(34, 22, 12, 0.28)'
+            : 'rgba(110, 66, 36, 0.28)'
           : isNight
-          ? 'rgba(54, 40, 26, 0.22)'
-          : 'rgba(148, 112, 76, 0.20)';
+          ? 'rgba(58, 40, 24, 0.22)'
+          : 'rgba(146, 94, 54, 0.24)';
       ctx.fillRect(x, 0, w, 512);
     }
 
-    // Crisp dark twin rally tire-rut grooves (left & right pair, matching reference)
+    // Irregular muddy-earth blotches so surface reads like natural raw dirt instead of painted lane
+    for (let i = 0; i < 180; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const rx = 8 + Math.random() * 24;
+      const ry = 18 + Math.random() * 48;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle =
+        i % 2 === 0
+          ? isNight
+            ? 'rgba(30, 18, 10, 0.22)'
+            : 'rgba(98, 58, 30, 0.18)'
+          : isNight
+          ? 'rgba(88, 62, 40, 0.16)'
+          : 'rgba(208, 162, 114, 0.18)';
+      ctx.fill();
+    }
+
+    // Deep sculpted twin off-road tire-rut grooves carved down the packed dirt
     const drawRut = (cx: number, width: number, alpha: number) => {
       const g = ctx.createLinearGradient(cx - width, 0, cx + width, 0);
-      g.addColorStop(0, 'rgba(92, 68, 44, 0)');
-      g.addColorStop(0.5, isNight ? `rgba(38, 27, 17, ${alpha})` : `rgba(114, 86, 58, ${alpha})`);
-      g.addColorStop(1, 'rgba(92, 68, 44, 0)');
+      g.addColorStop(0, 'rgba(72, 42, 22, 0)');
+      g.addColorStop(0.5, isNight ? `rgba(24, 15, 8, ${alpha})` : `rgba(88, 50, 26, ${alpha})`);
+      g.addColorStop(1, 'rgba(72, 42, 22, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(cx - width, 0, width * 2, 512);
     };
-    drawRut(126, 48, 0.56);
-    drawRut(196, 30, 0.34);
-    drawRut(316, 30, 0.34);
-    drawRut(386, 48, 0.56);
+    drawRut(118, 50, 0.62);
+    drawRut(196, 32, 0.36);
+    drawRut(316, 32, 0.36);
+    drawRut(394, 50, 0.62);
 
-    // Fine pebble & sand grain speckle
-    for (let i = 0; i < 14000; i++) {
+    // Coarse matte gravel, dark earth clods & sandy pebbles across the entire dirt track
+    for (let i = 0; i < 20000; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
       const r = Math.random();
+      const sz = r > 0.92 ? 4 : r > 0.6 ? 3 : 2;
       ctx.fillStyle =
-        r < 0.45
-          ? 'rgba(112, 84, 54, 0.26)'
-          : r < 0.85
-          ? 'rgba(242, 224, 196, 0.26)'
-          : 'rgba(84, 62, 42, 0.32)';
-      ctx.fillRect(x, y, 3, 3);
+        r < 0.46
+          ? 'rgba(82, 48, 24, 0.34)'
+          : r < 0.80
+          ? 'rgba(216, 172, 126, 0.28)'
+          : 'rgba(54, 32, 16, 0.38)';
+      ctx.fillRect(x, y, sz, sz);
     }
 
-    // Soft dusty track edges
-    const leftEdge = ctx.createLinearGradient(0, 0, 36, 0);
-    leftEdge.addColorStop(0, isNight ? 'rgba(62, 48, 34, 0.72)' : 'rgba(154, 122, 84, 0.65)');
-    leftEdge.addColorStop(1, 'rgba(154, 122, 84, 0)');
+    // Soft raw-earth dusty edges blending cleanly into the dirt shoulder under the concrete barriers
+    const leftEdge = ctx.createLinearGradient(0, 0, 52, 0);
+    leftEdge.addColorStop(0, isNight ? 'rgba(42, 28, 18, 0.82)' : 'rgba(114, 72, 42, 0.78)');
+    leftEdge.addColorStop(1, 'rgba(114, 72, 42, 0)');
     ctx.fillStyle = leftEdge;
-    ctx.fillRect(0, 0, 36, 512);
+    ctx.fillRect(0, 0, 52, 512);
 
-    const rightEdge = ctx.createLinearGradient(476, 0, 512, 0);
-    rightEdge.addColorStop(0, 'rgba(154, 122, 84, 0)');
-    rightEdge.addColorStop(1, isNight ? 'rgba(62, 48, 34, 0.72)' : 'rgba(154, 122, 84, 0.65)');
+    const rightEdge = ctx.createLinearGradient(460, 0, 512, 0);
+    rightEdge.addColorStop(0, 'rgba(114, 72, 42, 0)');
+    rightEdge.addColorStop(1, isNight ? 'rgba(42, 28, 18, 0.82)' : 'rgba(114, 72, 42, 0.78)');
     ctx.fillStyle = rightEdge;
-    ctx.fillRect(476, 0, 36, 512);
+    ctx.fillRect(460, 0, 52, 512);
   } else if (trackId === 'city-track') {
     // Authentic Italian Sampietrini Cobblestone & Roman Basalt Street Pavement
     ctx.fillStyle = isNight ? '#2a2b30' : isEvening ? '#4e4844' : '#585552';
@@ -1026,6 +1109,90 @@ function createTireBarrierTexture(maxAniso: number): THREE.CanvasTexture {
   return tex;
 }
 
+function createOffroadDirtBumpTexture(maxAniso: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Sculpted tire-rut troughs (darker = indented ruts, lighter = loose berm ridges)
+  const ruts = [58, 98, 158, 198];
+  for (const cx of ruts) {
+    const g = ctx.createLinearGradient(cx - 22, 0, cx + 22, 0);
+    g.addColorStop(0, 'rgba(180,180,180,0)');
+    g.addColorStop(0.22, 'rgba(195,195,195,0.45)');
+    g.addColorStop(0.5, 'rgba(42,42,42,0.65)');
+    g.addColorStop(0.78, 'rgba(195,195,195,0.45)');
+    g.addColorStop(1, 'rgba(180,180,180,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - 22, 0, 44, 256);
+  }
+
+  // Coarse dirt gravel & pebble micro-relief
+  for (let i = 0; i < 8500; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const v = Math.floor(60 + Math.random() * 140);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function createCementBarrierTexture(maxAniso: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  // Neutral bright raw-concrete base so per-instance Red & White colors tint authentically matte
+  ctx.fillStyle = '#e2e0da';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle horizontal concrete pour/formwork bands & micro-pitting
+  for (let y = 0; y < 256; y += 32) {
+    ctx.fillStyle = 'rgba(30, 28, 26, 0.08)';
+    ctx.fillRect(0, y, 256, 3);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+    ctx.fillRect(0, y + 3, 256, 2);
+  }
+
+  // Coarse raw cement aggregate speckles & weathered trowel marks
+  for (let i = 0; i < 5200; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const r = Math.random();
+    ctx.fillStyle =
+      r < 0.5
+        ? 'rgba(44, 42, 40, 0.14)'
+        : r < 0.85
+        ? 'rgba(255, 255, 255, 0.12)'
+        : 'rgba(112, 84, 58, 0.16)';
+    ctx.fillRect(x, y, r > 0.85 ? 3 : 2, 2);
+  }
+
+  // Dusty ochre dirt kick-up weathering along the lower footing edge
+  const dustGrad = ctx.createLinearGradient(0, 190, 0, 256);
+  dustGrad.addColorStop(0, 'rgba(128, 88, 54, 0)');
+  dustGrad.addColorStop(1, 'rgba(116, 78, 46, 0.38)');
+  ctx.fillStyle = dustGrad;
+  ctx.fillRect(0, 190, 256, 66);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 function createJumpRoadMarkingTexture(maxAniso: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -1175,20 +1342,34 @@ function createDiversionSignTexture(
   return tex;
 }
 
-function createCornerChevronTexture(maxAniso: number, dir: -1 | 1): THREE.CanvasTexture {
+function createCornerChevronTexture(
+  maxAniso: number,
+  dir: -1 | 1,
+  variant: 'default' | 'area83' = 'default'
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
 
-  // Vivid motorsport black-and-yellow reflective corner arrow board
-  ctx.fillStyle = '#0B1220';
-  ctx.fillRect(0, 0, 256, 128);
-  ctx.strokeStyle = '#E5252B';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 248, 120);
+  if (variant === 'area83') {
+    // Area 83 Rally Board: Bright yellow backing with bold red corner arrows (>>)
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = '#991B1B';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 248, 120);
+    ctx.fillStyle = '#DC2626';
+  } else {
+    // Vivid motorsport black-and-yellow reflective corner arrow board
+    ctx.fillStyle = '#0B1220';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = '#E5252B';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 248, 120);
+    ctx.fillStyle = '#FFD014';
+  }
 
-  ctx.fillStyle = '#FFD014';
   const offsets = [42, 128, 214];
   for (const cx of offsets) {
     ctx.beginPath();
@@ -1395,6 +1576,86 @@ function createGroundTexture(timeOfDay: TimeOfDay, trackId: TrackId, maxAniso: n
       ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,248,232,0.07)' : 'rgba(28,20,14,0.08)';
       ctx.fillRect(x, y, 3, 3);
     }
+  } else if (trackId === 'offroad-track') {
+    // Area 83 Sunlit Woodland Floor: rich olive-moss forest turf mottled with warm ochre dirt & golden sun dappled undergrowth
+    ctx.fillStyle = isNight ? '#1b2b18' : isEvening ? '#4b5a25' : '#4f6d29';
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 520; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const rad = 12 + Math.random() * 34;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      const r = i % 3;
+      ctx.fillStyle =
+        r === 0
+          ? isNight
+            ? 'rgba(42, 64, 30, 0.24)'
+            : 'rgba(118, 146, 48, 0.26)'
+          : r === 1
+          ? isNight
+            ? 'rgba(18, 30, 14, 0.28)'
+            : 'rgba(44, 72, 24, 0.28)'
+          : isNight
+          ? 'rgba(64, 48, 30, 0.22)'
+          : 'rgba(154, 114, 64, 0.24)';
+      ctx.fill();
+    }
+
+    for (let i = 0; i < 6200; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const r = Math.random();
+      if (r > 0.72) {
+        ctx.fillStyle = isNight ? 'rgba(62, 84, 38, 0.24)' : 'rgba(152, 174, 62, 0.28)';
+      } else if (r > 0.32) {
+        ctx.fillStyle = isNight ? 'rgba(14, 24, 12, 0.28)' : 'rgba(38, 62, 22, 0.26)';
+      } else {
+        ctx.fillStyle = isNight ? 'rgba(72, 52, 34, 0.24)' : 'rgba(176, 126, 74, 0.26)';
+      }
+      ctx.fillRect(x, y, 3, 4);
+    }
+  } else if (trackId === 'hill-track') {
+    // Shiradi Hill Circuit Western Ghats Rainforest Floor: deep emerald moss, rich jungle undergrowth & damp dark basalt earth
+    ctx.fillStyle = isNight ? '#112217' : isEvening ? '#224424' : '#265326';
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 620; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const rad = 10 + Math.random() * 32;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      const r = i % 3;
+      ctx.fillStyle =
+        r === 0
+          ? isNight
+            ? 'rgba(24, 52, 28, 0.28)'
+            : 'rgba(56, 114, 42, 0.28)'
+          : r === 1
+          ? isNight
+            ? 'rgba(10, 24, 15, 0.34)'
+            : 'rgba(20, 54, 24, 0.34)'
+          : isNight
+          ? 'rgba(34, 36, 30, 0.24)'
+          : 'rgba(74, 88, 46, 0.24)';
+      ctx.fill();
+    }
+
+    for (let i = 0; i < 6600; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const r = Math.random();
+      if (r > 0.72) {
+        ctx.fillStyle = isNight ? 'rgba(36, 74, 38, 0.25)' : 'rgba(92, 148, 52, 0.26)';
+      } else if (r > 0.3) {
+        ctx.fillStyle = isNight ? 'rgba(9, 20, 12, 0.3)' : 'rgba(18, 44, 20, 0.3)';
+      } else {
+        ctx.fillStyle = isNight ? 'rgba(40, 38, 34, 0.24)' : 'rgba(72, 68, 58, 0.22)';
+      }
+      ctx.fillRect(x, y, 3, 4);
+    }
   } else {
     // Vibrant sunlit alpine meadow grass (richer stadium turf for stadium-track)
     ctx.fillStyle =
@@ -1492,6 +1753,85 @@ function createApexGantryTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('RUSH LINE', 256, 60);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function createArea83StartArchTexture(maxAniso: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+
+  // Matte-charcoal Area 83 rally gantry banner with vibrant red top/bottom stripes & checkered shoulder wings
+  ctx.fillStyle = '#11161F';
+  ctx.fillRect(0, 0, 512, 128);
+
+  // Top & bottom bold motorsport crimson trim bars
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(0, 0, 512, 14);
+  ctx.fillRect(0, 114, 512, 14);
+
+  // Left and right high-contrast checkered wing blocks
+  const sq = 20;
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 4; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#F8FAFC' : '#0F172A';
+      ctx.fillRect(c * sq, 14 + r * sq, sq, sq);
+      ctx.fillRect(512 - (c + 1) * sq, 14 + r * sq, sq, sq);
+    }
+  }
+
+  // Crisp bold white START / FINISH lettering
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 44px "Chakra Petch", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('START / FINISH', 256, 65);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function createShiradiStartArchTexture(maxAniso: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+
+  // Deep crimson & charcoal Shiradi Hill Circuit START / FINISH gantry banner with checkered wings
+  ctx.fillStyle = '#7F1D1D';
+  ctx.fillRect(0, 0, 512, 128);
+
+  // Top & bottom crisp charcoal-and-gold trim bars
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(0, 0, 512, 16);
+  ctx.fillRect(0, 112, 512, 16);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(0, 14, 512, 4);
+  ctx.fillRect(0, 110, 512, 4);
+
+  // Left and right black-and-white checkered wing blocks
+  const sq = 22;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#F8FAFC' : '#0B1120';
+      ctx.fillRect(c * sq, 20 + r * sq, sq, sq);
+      ctx.fillRect(512 - (c + 1) * sq, 20 + r * sq, sq, sq);
+    }
+  }
+
+  // Crisp bold white START / FINISH lettering
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 42px "Chakra Petch", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('START / FINISH', 256, 65);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2111,7 +2451,7 @@ export function getTrackSamples(trackId: TrackId): {
 } {
   const pts = TRACK_CONTROL_POINTS[trackId].map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.45);
-  const sampleCount = 600;
+  const sampleCount = trackId === 'hill-track' ? 860 : trackId === 'offroad-track' ? 760 : 600;
   const up = new THREE.Vector3(0, 1, 0);
   const samples: SplineSample[] = [];
   const minimapPoints: Array<{ x: number; z: number }> = [];
@@ -2222,11 +2562,11 @@ export function buildTrackScene(
     return id;
   };
 
-  const roadWidth = isGoKart ? 12.6 : isStadium ? 18.2 : isOffroad || isHill ? 15.2 : 16.5;
+  const roadWidth = isGoKart ? 12.6 : isStadium ? 18.2 : isOffroad ? 14.4 : isHill ? 14.8 : 16.5;
   const halfRoad = roadWidth * 0.5;
-  const kerbWidth = isGoKart ? 1.5 : 1.8;
-  // Generous drivable side-road / shoulder space before fences, buildings, trees & guardrails
-  const runOffWidth = isGoKart ? 3.0 : isCity ? 3.2 : isStadium ? 3.4 : isOffroad || isHill ? 3.8 : 3.8;
+  const kerbWidth = isOffroad ? 0.6 : isHill ? 1.65 : isGoKart ? 1.5 : 1.8;
+  // Tight barrier margins on Area 83 Off-Road & Shiradi Hill Circuit; generous side-roads on other tracks
+  const runOffWidth = isOffroad ? 1.8 : isHill ? 2.0 : isGoKart ? 3.0 : isCity ? 3.2 : isStadium ? 3.4 : 3.8;
   const barrierOffset = halfRoad + kerbWidth + runOffWidth;
 
   // Dynamic road & sidewalk width helpers for City Track's small-street passages
@@ -2241,38 +2581,58 @@ export function buildTrackScene(
     return barrierOffset - t * 5.85; // 13.25m boulevard building line -> 7.4m tight vicolo palazzo line
   };
 
-  // Dynamic Morning / Evening / Night lighting tuned to match the vivid sunlit alpine & Italian golden-hour art style
-  const skyColor = isNight ? 0x0a1328 : isEvening ? 0xd97d4a : 0x45aaf5;
-  const fogColor = isNight ? 0x0e1a36 : isEvening ? 0xe39460 : 0x7ec5f8;
-  const fogDensity = isNight ? 0.0017 : isEvening ? 0.0011 : 0.00078;
-  const sunColor = isNight ? 0x9ab8f2 : isEvening ? 0xffae5e : 0xfff8e6;
-  const sunIntensity = isNight ? 1.25 : isEvening ? 2.55 : 3.05;
+  // Dynamic Morning / Evening / Night lighting tuned to match the vivid sunlit alpine, Shiradi Western Ghats, golden Area 83 & Italian art style
+  const skyColor = isNight ? 0x0a1328 : isEvening ? 0xd97d4a : isOffroad ? 0x62b4eb : isHill ? 0x4ca4e6 : 0x45aaf5;
+  const fogColor = isNight ? 0x0e1a36 : isEvening ? 0xe39460 : isOffroad ? 0xb7d4b4 : isHill ? 0x9ec8cc : 0x7ec5f8;
+  const fogDensity = isNight ? 0.0017 : isEvening ? 0.0011 : isOffroad ? 0.00068 : isHill ? 0.00072 : 0.00078;
+  const sunColor = isNight ? 0x9ab8f2 : isEvening ? 0xffae5e : isOffroad ? 0xffe4b0 : isHill ? 0xfff4d6 : 0xfff8e6;
+  const sunIntensity = isNight ? 1.25 : isEvening ? 2.55 : isOffroad ? 3.2 : isHill ? 3.15 : 3.05;
   const sunPos = isNight
     ? new THREE.Vector3(-120, 120, -140)
     : isEvening
     ? new THREE.Vector3(210, 62, -165)
+    : isOffroad
+    ? new THREE.Vector3(135, 215, 145)
+    : isHill
+    ? new THREE.Vector3(165, 210, 125)
     : new THREE.Vector3(145, 200, 105);
-  const hemiSky = isNight ? 0x334c80 : isEvening ? 0xffd0a0 : 0x9cd8ff;
+  const hemiSky = isNight ? 0x334c80 : isEvening ? 0xffd0a0 : isOffroad ? 0xffe9c2 : isHill ? 0xc4e8dc : 0x9cd8ff;
   const hemiGround = isCity
     ? isNight
       ? 0x26211e
       : 0x7d6b58
+    : isOffroad
+    ? isNight
+      ? 0x1e2618
+      : isEvening
+      ? 0x5c5328
+      : 0x6d6934
+    : isHill
+    ? isNight
+      ? 0x102116
+      : isEvening
+      ? 0x264824
+      : 0x2b5c28
     : isNight
     ? 0x16261a
     : isEvening
     ? 0x4c682c
     : 0x4ea632;
-  const hemiIntensity = isNight ? 0.72 : isEvening ? 0.92 : 1.05;
+  const hemiIntensity = isNight ? 0.72 : isEvening ? 0.92 : isHill ? 1.08 : 1.05;
 
   // Center of circuit for horizon mountains, clouds, and terrain framing
   const centerX = (bounds.minX + bounds.maxX) * 0.5;
   const centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
 
-  // Deterministic rolling alpine meadow elevation function that hugs track height cleanly
+  // Deterministic rolling alpine meadow / Shiradi Western Ghats mountain & valley elevation function
   const coarseSamples: SplineSample[] = [];
   for (let i = 0; i < samples.length; i += 3) {
     coarseSamples.push(samples[i]);
   }
+
+  // Analytic centerline of the deep Eastern Turquoise River Gorge on Shiradi Hill Circuit
+  const shiradiGorgeCenterX = (z: number): number =>
+    368 - Math.max(0, z - 40) * 0.42 + Math.sin(z * 0.011 + 0.2) * 24;
 
   const sampleTerrainHeight = (x: number, z: number): { y: number; distToTrack: number } => {
     let minSq = Infinity;
@@ -2300,15 +2660,64 @@ export function buildTrackScene(
       return { y: -0.02, distToTrack: dist };
     }
 
+    // Shiradi Hill Circuit: dramatic forested mountain ridge + central forested peak + deep eastern river gorge + surrounding valleys!
+    if (isHill) {
+      const roadClearance = 0.88;
+      const flatZone = barrierOffset + 5.8;
+      if (dist <= flatZone) {
+        return { y: nearestY - roadClearance, distToTrack: dist };
+      }
+
+      const blend = THREE.MathUtils.clamp((dist - flatZone) / 48, 0, 1);
+      const smoothBlend = blend * blend * (3 - 2 * blend);
+      const smoothTrackY = weightSum > 0 ? weightedYSum / weightSum : nearestY;
+
+      // Rolling organic Ghat mountain undulations
+      const mountainNoise =
+        Math.sin(x * 0.013 + 0.4) * Math.cos(z * 0.012 - 0.5) * 9.5 +
+        Math.sin(x * 0.029 - z * 0.024) * 4.2 +
+        Math.cos((x + z) * 0.018) * 3.1;
+
+      // 1. Central lush forested mountain dome rising inside the circuit loop
+      const cDx = (x - 16) / 145;
+      const cDz = (z + 25) / 155;
+      const centralNorm = Math.sqrt(cDx * cDx + cDz * cDz);
+      const centralPeakWeight = Math.max(0, 1 - centralNorm);
+      const centralDomeBoost = centralPeakWeight * centralPeakWeight * 24;
+
+      // 2. Deep Eastern Turquoise River Gorge (plunges down to -23.5m) + towering forested mountain wall across the river!
+      const gorgeX = shiradiGorgeCenterX(z);
+      const dxGorge = x - gorgeX;
+      const absGorge = Math.abs(dxGorge);
+      const inGorgeT = 1 - THREE.MathUtils.smoothstep(absGorge, 24, 96);
+      const eastWallT = THREE.MathUtils.smoothstep(dxGorge, 34, 155);
+
+      // 3. Outer West / South / North deep forested valleys dropping away below the mountain circuit before rising to distant ridges
+      const rLoop = Math.hypot((x - 12) * 0.92, (z + 18) * 0.96);
+      const outerValleyRing =
+        THREE.MathUtils.smoothstep(rLoop, 245, 340) * (1 - THREE.MathUtils.smoothstep(rLoop, 410, 560));
+      const farRimRise = THREE.MathUtils.smoothstep(rLoop, 430, 680) * 58;
+
+      // Compose base Ghat landscape height
+      let naturalY = smoothTrackY * 0.62 + centralDomeBoost + mountainNoise - outerValleyRing * 32 + farRimRise;
+      // Carve the deep river valley gorge cleanly on the east flank
+      naturalY = THREE.MathUtils.lerp(naturalY, -23.6, inGorgeT);
+      // Rise dramatically on the far-east mountain ridge across the turquoise river
+      naturalY += eastWallT * (64 + Math.sin(z * 0.016) * 14);
+
+      const finalY = THREE.MathUtils.lerp(nearestY - roadClearance, naturalY, smoothBlend);
+      return { y: finalY, distToTrack: dist };
+    }
+
     // Gentle stylized rolling meadow hills further away from the track (flatter for Stadium)
-    const hillAmp = isStadium ? 0.45 : isHill ? 7.2 : 3.8;
+    const hillAmp = isStadium ? 0.45 : 3.8;
     const hills =
       Math.sin(x * 0.014 + 0.6) * Math.cos(z * 0.013 - 0.3) * hillAmp +
       Math.sin(x * 0.031 - z * 0.025) * (hillAmp * 0.35);
 
-    // Extra vertical clearance under the road on Off-Road & Hill so coarse terrain quads NEVER poke through valleys!
-    const roadClearance = isOffroad || isHill ? 0.85 : 0.32;
-    const flatZone = barrierOffset + (isOffroad || isHill ? 6.5 : 3.5);
+    // Extra vertical clearance under the road on Off-Road so coarse terrain quads NEVER poke through valleys!
+    const roadClearance = isOffroad ? 0.85 : 0.32;
+    const flatZone = barrierOffset + (isOffroad ? 6.5 : 3.5);
     if (dist <= flatZone) {
       return { y: nearestY - roadClearance, distToTrack: dist };
     }
@@ -2327,17 +2736,25 @@ export function buildTrackScene(
   const mudTex = createMudBorderTexture(effectiveAniso, trackId, isNight);
   const checkerTex = createCheckeredTexture(effectiveAniso);
   const groundTex = createGroundTexture(timeOfDay, trackId, effectiveAniso);
-  const gantryBannerTex = createApexGantryTexture(effectiveAniso);
+  const gantryBannerTex = isOffroad
+    ? createArea83StartArchTexture(effectiveAniso)
+    : isHill
+    ? createShiradiStartArchTexture(effectiveAniso)
+    : createApexGantryTexture(effectiveAniso);
   disposables.push(roadTex, kerbTex, bollardTex, mudTex, checkerTex, groundTex, gantryBannerTex);
 
   // 1. Rolling Stylized Terrain (or flat concrete/asphalt metro block ground for City Track!)
   const groundSegs = isCity
     ? 12
     : lowPower
-    ? isOffroad || isHill
+    ? isHill
+      ? 110
+      : isOffroad
       ? 96
       : 64
-    : isOffroad || isHill
+    : isHill
+    ? 180
+    : isOffroad
     ? 160
     : 96;
   const groundGeo = new THREE.PlaneGeometry(1800, 1800, groundSegs, groundSegs);
@@ -2400,8 +2817,9 @@ export function buildTrackScene(
   const groundMat = new THREE.MeshStandardMaterial({
     map: isCity ? undefined : groundTex,
     color: isCity ? (isNight ? 0x1e293b : 0x64748b) : 0xffffff,
-    roughness: isCity ? 0.92 : 0.94,
-    metalness: 0.02,
+    roughness: isOffroad ? 1.0 : isCity ? 0.92 : 0.94,
+    metalness: isOffroad ? 0.0 : 0.02,
+    envMapIntensity: isOffroad ? 0.0 : 0.45,
     flatShading: !isCity,
   });
   const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -2411,9 +2829,9 @@ export function buildTrackScene(
   disposables.push(groundGeo, groundMat);
 
   // Pre-define road-blended sculpted Jump Ramps BEFORE building the road, kerbs, mud shoulders & diversion aprons
-  // so every ramp IS literally sculpted out of the road surface itself (ZERO floating separate objects, ZERO divider penetration!).
+  // Strictly placed ONLY on verified straightaway road sections (never inside curves or turnings!).
   const ramps: TrackRamp[] = [];
-  if (isOffroad || isHill) {
+  if (isOffroad) {
     const rawRamps: Array<{
       startIdx: number;
       endIdx: number;
@@ -2422,26 +2840,23 @@ export function buildTrackScene(
       latMax: number;
       fullWidth: boolean;
       height: number;
-    }> = isOffroad
-      ? [
-          // 5 Wide Full-Road Sculpted Off-Road Rally Jumps (blended seamlessly with road, kerbs & dirt shoulders!)
-          { startIdx: 24, endIdx: 35, crestU: 0.72, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 3.1 },
-          { startIdx: 164, endIdx: 175, crestU: 0.72, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 3.05 },
-          { startIdx: 232, endIdx: 243, crestU: 0.72, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 3.2 },
-          { startIdx: 378, endIdx: 389, crestU: 0.72, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 3.3 },
-          { startIdx: 530, endIdx: 541, crestU: 0.72, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 3.0 },
-          // + 3 Split-Diversion Single-Lane Stunt Jumps strictly outside ±2.2m (ZERO penetration with 1.75m center divider!)
-          { startIdx: 98, endIdx: 109, crestU: 0.72, latMin: -11.4, latMax: -2.2, fullWidth: false, height: 3.35 },
-          { startIdx: 304, endIdx: 315, crestU: 0.72, latMin: 2.2, latMax: 11.4, fullWidth: false, height: 3.35 },
-          { startIdx: 479, endIdx: 490, crestU: 0.72, latMin: -11.4, latMax: -2.2, fullWidth: false, height: 3.25 },
-        ]
-      : [
-          // 2 Scenic Road-Blended Alpine Crest Jumps on Hill Track
-          { startIdx: 108, endIdx: 118, crestU: 0.72, latMin: -11.2, latMax: -2.2, fullWidth: false, height: 2.55 },
-          { startIdx: 418, endIdx: 429, crestU: 0.72, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 2.65 },
-        ];
+    }> = [
+      // 3 Verified Straight-Road Sculpted Dirt Ramps on Area 83 straightaways (ZERO ramps in turnings!)
+      { startIdx: 338, endIdx: 350, crestU: 0.62, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 1.9 },
+      { startIdx: 432, endIdx: 444, crestU: 0.62, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 1.85 },
+      { startIdx: 637, endIdx: 649, crestU: 0.62, latMin: -halfRoad, latMax: halfRoad, fullWidth: true, height: 2.0 },
+    ];
 
     for (const rr of rawRamps) {
+      // Safety guard for Off-Road: reject any ramp whose segment or immediate approach/landing curves sharply
+      if (isOffroad) {
+        let maxCurve = 0;
+        for (let k = rr.startIdx - 3; k <= rr.endIdx + 3; k++) {
+          const idx = ((k % samples.length) + samples.length) % samples.length;
+          if (samples[idx].curvature > maxCurve) maxCurve = samples[idx].curvature;
+        }
+        if (maxCurve > 0.13) continue;
+      }
       let arcLen = 0;
       for (let k = rr.startIdx; k < rr.endIdx; k++) {
         const a = samples[k % samples.length].pos;
@@ -2537,8 +2952,9 @@ export function buildTrackScene(
           );
     const skirtMat = new THREE.MeshStandardMaterial({
       map: mudTex,
-      roughness: 0.96,
-      metalness: 0.02,
+      roughness: isOffroad ? 1.0 : 0.96,
+      metalness: isOffroad ? 0.0 : 0.02,
+      envMapIntensity: isOffroad ? 0.0 : 0.35,
       side: THREE.DoubleSide,
     });
     const skirt = new THREE.Mesh(skirtGeo, skirtMat);
@@ -2617,10 +3033,17 @@ export function buildTrackScene(
     : ramps.length > 0
     ? buildSculptedRibbonGeometry(samples, -halfRoad, halfRoad, 0.08, 0.085, length, 14, 2, rampExtraYAt)
     : buildRibbonGeometry(samples, -halfRoad, halfRoad, 0.08, 0.085, length);
+  const dirtBumpTex = isOffroad ? createOffroadDirtBumpTexture(effectiveAniso) : undefined;
+  if (dirtBumpTex) {
+    disposables.push(dirtBumpTex);
+  }
   const roadMat = new THREE.MeshStandardMaterial({
     map: roadTex,
-    roughness: isOffroad ? 0.90 : isNight ? 0.48 : 0.7,
-    metalness: isOffroad ? 0.02 : isNight ? 0.14 : 0.06,
+    bumpMap: dirtBumpTex,
+    bumpScale: isOffroad ? 0.24 : 0,
+    roughness: isOffroad ? 1.0 : isNight ? 0.48 : 0.7,
+    metalness: isOffroad ? 0.0 : isNight ? 0.14 : 0.06,
+    envMapIntensity: isOffroad ? 0.0 : 0.85,
     side: THREE.DoubleSide,
   });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
@@ -2628,8 +3051,8 @@ export function buildTrackScene(
   group.add(roadMesh);
   disposables.push(roadGeo, roadMat);
 
-  // 4. High-contrast RED & WHITE circuit border kerbs (hug sculpted road jumps seamlessly!)
-  if (!isCity) {
+  // 4. High-contrast RED & WHITE circuit border kerbs (skipped on Area 83 dirt — dirt meets 3D red/white tire barriers cleanly!)
+  if (!isCity && !isOffroad) {
     const leftKerbGeo =
       ramps.length > 0
         ? buildSculptedRibbonGeometry(samples, -(halfRoad + kerbWidth), -halfRoad, 0.11, 0.22, length, 2, 2, rampExtraYAt)
@@ -2650,7 +3073,7 @@ export function buildTrackScene(
     rightKerb.receiveShadow = true;
     group.add(leftKerb, rightKerb);
     disposables.push(leftKerbGeo, rightKerbGeo, kerbMat);
-  } else {
+  } else if (isCity) {
     // Crisp White Zebra Pedestrian Crosswalks spaced along City Avenue intersections & Small-Street entries
     const crosswalkTex = createCrosswalkTexture(effectiveAniso);
     const crosswalkGeo = new THREE.PlaneGeometry(1, 3.6);
@@ -2675,19 +3098,11 @@ export function buildTrackScene(
     disposables.push(crosswalkTex, crosswalkGeo, crosswalkMat);
   }
 
-  // 4B. TRACK SPLIT-ROUTE DIVERSIONS ON ALL TRACKS (Flared Dual-Lane Forks + Hazard Nose + Overhead Split Sign!)
+  // 4B. TRACK SPLIT-ROUTE DIVERSIONS ON CIRCUIT TRACKS (pure continuous dirt single-loop on Area 83 Off-Road!)
   const diversions: TrackDiversion[] = [];
   const diversionConfigs: Record<TrackId, Array<{ start: number; len: number; rampSide?: -1 | 1; left: string; right: string }>> = {
-    'offroad-track': [
-      { start: 86, len: 42, rampSide: -1, left: 'JUMP', right: 'DRIFT' },
-      { start: 292, len: 42, rampSide: 1, left: 'DRIFT', right: 'JUMP' },
-      { start: 468, len: 38, rampSide: -1, left: 'STUNT', right: 'FAST' },
-    ],
-    'hill-track': [
-      { start: 96, len: 38, rampSide: -1, left: 'CREST', right: 'APEX' },
-      { start: 332, len: 40, left: 'INSIDE', right: 'WIDE' },
-      { start: 486, len: 36, left: 'FAST', right: 'DRIFT' },
-    ],
+    'offroad-track': [],
+    'hill-track': [],
     'city-track': [
       { start: 78, len: 38, left: 'EXPRESS', right: 'STREET' },
       { start: 286, len: 40, left: 'INNER', right: 'OUTER' },
@@ -3180,7 +3595,7 @@ export function buildTrackScene(
   const dummy = new THREE.Object3D();
   const colorTmp = new THREE.Color();
 
-  if (isOffroad || isRiverside) {
+  if (isRiverside) {
     // Stylized wooden post-and-rail fences curving smoothly along the dirt track edges (deeply anchored posts!)
     const fencePostGeo = new THREE.BoxGeometry(0.24, 2.05, 0.24);
     fencePostGeo.translate(0, 0.35, 0);
@@ -3369,6 +3784,120 @@ export function buildTrackScene(
       group.add(postInst, capInst);
     }
     disposables.push(urbanPostGeo, urbanPostMat, urbanCapGeo, urbanCapMat);
+  } else if (isOffroad) {
+    // Area 83 Off-Road: Interlocking Alternating RED & WHITE Concrete Jersey Barrier Blocks surrounding both sides!
+    const cementTex = createCementBarrierTexture(effectiveAniso);
+    const blockLen = 2.94;
+    const jerseyShape = new THREE.Shape();
+    // Cross-section in XY plane: deeply rooted concrete footing (-0.45m) -> sloped Jersey crash face -> tapered top cap (1.06m)
+    jerseyShape.moveTo(-0.43, -0.45);
+    jerseyShape.lineTo(0.43, -0.45);
+    jerseyShape.lineTo(0.42, 0.16);
+    jerseyShape.lineTo(0.24, 0.42);
+    jerseyShape.lineTo(0.16, 1.06);
+    jerseyShape.lineTo(-0.16, 1.06);
+    jerseyShape.lineTo(-0.24, 0.42);
+    jerseyShape.lineTo(-0.42, 0.16);
+    jerseyShape.closePath();
+
+    const cementBlockGeo = new THREE.ExtrudeGeometry(jerseyShape, {
+      depth: blockLen,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.03,
+      bevelSegments: 1,
+      curveSegments: 2,
+    });
+    // Center along Z so each block rotates cleanly around its midpoint
+    cementBlockGeo.translate(0, 0, -blockLen * 0.5);
+
+    const cementBlockMat = new THREE.MeshStandardMaterial({
+      map: cementTex,
+      color: 0xffffff,
+      roughness: 0.95,
+      metalness: 0.02,
+      envMapIntensity: 0.12,
+    });
+
+    const blockMatrices: THREE.Matrix4[] = [];
+    const blockColors: THREE.Color[] = [];
+    const colRedCement = new THREE.Color(isNight ? 0x991b1b : 0xd42222);
+    const colWhiteCement = new THREE.Color(isNight ? 0x94a3b8 : 0xeceae3);
+    const tmpBlockCol = new THREE.Color();
+
+    const blockSpacing = 3.06; // Crisp narrow joint seam between interlocking cement blocks
+    const wallOffset = barrierOffset + 0.46; // Inner concrete face sits right at physics barrierOffset!
+    const sampleCount = samples.length;
+
+    for (const side of [-1, 1] as const) {
+      let carryDist = 0;
+      let blockCounter = 0;
+
+      for (let i = 0; i < sampleCount; i++) {
+        const s0 = samples[i];
+        const s1 = samples[(i + 1) % sampleCount];
+        const lat = side * wallOffset;
+
+        const x0 = s0.pos.x + s0.right.x * lat;
+        const y0 = s0.pos.y;
+        const z0 = s0.pos.z + s0.right.z * lat;
+
+        const x1 = s1.pos.x + s1.right.x * lat;
+        const y1 = s1.pos.y;
+        const z1 = s1.pos.z + s1.right.z * lat;
+
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dz = z1 - z0;
+        const segLen = Math.hypot(dx, dz);
+        if (segLen < 0.01) continue;
+
+        const yaw = Math.atan2(dx, dz);
+        const slopePitch = -Math.atan2(dy, segLen);
+
+        let d = carryDist;
+        while (d < segLen) {
+          const frac = d / segLen;
+          const bx = x0 + dx * frac;
+          const by = y0 + dy * frac;
+          const bz = z0 + dz * frac;
+          const groundSupportY = sampleRoadsideGroundY(bx, bz, by, wallOffset);
+
+          dummy.position.set(bx, groundSupportY - 0.04, bz);
+          dummy.rotation.set(slopePitch, yaw, 0, 'YXZ');
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          blockMatrices.push(dummy.matrix.clone());
+
+          // Crisp alternating RED and WHITE painted concrete blocks all around the circuit
+          const isRed = blockCounter % 2 === 0;
+          tmpBlockCol.copy(isRed ? colRedCement : colWhiteCement);
+          const hash = Math.sin(blockCounter * 17.31 + side * 43.7) * 43758.5453;
+          const shade = 0.93 + (hash - Math.floor(hash)) * 0.11;
+          tmpBlockCol.multiplyScalar(shade);
+          blockColors.push(tmpBlockCol.clone());
+
+          blockCounter++;
+          d += blockSpacing;
+        }
+        carryDist = d - segLen;
+      }
+    }
+
+    if (blockMatrices.length > 0) {
+      const cementInst = new THREE.InstancedMesh(cementBlockGeo, cementBlockMat, blockMatrices.length);
+      for (let i = 0; i < blockMatrices.length; i++) {
+        cementInst.setMatrixAt(i, blockMatrices[i]);
+        cementInst.setColorAt(i, blockColors[i]);
+      }
+      cementInst.instanceMatrix.needsUpdate = true;
+      if (cementInst.instanceColor) cementInst.instanceColor.needsUpdate = true;
+      cementInst.castShadow = !lowPower;
+      cementInst.receiveShadow = true;
+      cementInst.computeBoundingSphere();
+      group.add(cementInst);
+    }
+    disposables.push(cementTex, cementBlockGeo, cementBlockMat);
   } else if (isGoKart) {
     // Go-Kart Track: Authentic 3D Stacked Motorsport Tire-Barrier Fences lining both edges of the entire circuit!
     const tireTex = createTireBarrierTexture(effectiveAniso);
@@ -3514,13 +4043,11 @@ export function buildTrackScene(
               side,
             });
 
-            // Alternate raw dark rubber tires on bottom tier of every other stack for authentic karting look
             if (isAccentBlackStack || (tier === 0 && stackCounter % 2 === 1)) {
               tmpColor.copy(colBlack);
             } else {
               tmpColor.copy(isRedBlock ? colRed : colWhite);
             }
-            // Subtle per-tire shade variation so stacks look tactile & hand-built
             const shade = 0.92 + ((hash - Math.floor(hash)) * 0.14);
             tmpColor.multiplyScalar(shade);
             tireColors.push(tmpColor.clone());
@@ -3580,8 +4107,61 @@ export function buildTrackScene(
     }
 
     disposables.push(tireTex, tireGeo, tireMat, stakeGeo, stakeMat);
+  } else if (isHill) {
+    // Shiradi Hill Circuit: Iconic Bright Safety-Yellow Mountain Guardrails hugging both edges of the Ghat cliff road!
+    const leftRailGeo = buildGuardrailGeometry(samples, -barrierOffset, 0.96);
+    const rightRailGeo = buildGuardrailGeometry(samples, barrierOffset, 0.96);
+    const yellowRailMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0xb48c14 : 0xfacc15,
+      roughness: 0.38,
+      metalness: 0.28,
+      emissive: isNight ? 0x3b2c04 : 0x000000,
+      emissiveIntensity: isNight ? 0.55 : 0,
+      side: THREE.DoubleSide,
+    });
+    const leftRail = new THREE.Mesh(leftRailGeo, yellowRailMat);
+    const rightRail = new THREE.Mesh(rightRailGeo, yellowRailMat);
+    leftRail.castShadow = !lowPower;
+    rightRail.castShadow = !lowPower;
+    leftRail.receiveShadow = true;
+    rightRail.receiveShadow = true;
+    group.add(leftRail, rightRail);
+
+    // Deeply anchored dark steel cliff-side guardrail posts
+    const hillPostGeo = new THREE.BoxGeometry(0.16, 1.85, 0.16);
+    hillPostGeo.translate(0, 0.12, 0);
+    const hillPostMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.55,
+      metalness: 0.6,
+    });
+    const hillPostStep = 4;
+    const hillPostMatrices: THREE.Matrix4[] = [];
+    for (let i = 0; i < samples.length; i += hillPostStep) {
+      const s = samples[i];
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+      for (const side of [-1, 1] as const) {
+        const px = s.pos.x + s.right.x * side * (barrierOffset + 0.12);
+        const pz = s.pos.z + s.right.z * side * (barrierOffset + 0.12);
+        dummy.position.set(px, s.pos.y, pz);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        hillPostMatrices.push(dummy.matrix.clone());
+      }
+    }
+    if (hillPostMatrices.length > 0) {
+      const hillPostInst = new THREE.InstancedMesh(hillPostGeo, hillPostMat, hillPostMatrices.length);
+      for (let i = 0; i < hillPostMatrices.length; i++) {
+        hillPostInst.setMatrixAt(i, hillPostMatrices[i]);
+      }
+      hillPostInst.instanceMatrix.needsUpdate = true;
+      hillPostInst.computeBoundingSphere();
+      group.add(hillPostInst);
+    }
+    disposables.push(leftRailGeo, rightRailGeo, yellowRailMat, hillPostGeo, hillPostMat);
   } else {
-    // Racing Track / Hill / Stadium (Armco barrier)
+    // Racing Track / Stadium (Armco barrier)
     const leftRailGeo = buildGuardrailGeometry(samples, -barrierOffset, 1.08);
     const rightRailGeo = buildGuardrailGeometry(samples, barrierOffset, 1.08);
     const railMat = new THREE.MeshStandardMaterial({
@@ -3705,8 +4285,8 @@ export function buildTrackScene(
     disposables.push(extPostGeo, extRailGeo, extWoodMat);
   }
 
-  // 6. Iconic Red-and-White Trackside Marker Bollards (non-city circuits — knock-downable!)
-  if (!isCity) {
+  // 6. Iconic Red-and-White Trackside Marker Bollards (non-city, non-Area 83 & non-Shiradi circuits — knock-downable!)
+  if (!isCity && !isOffroad && !isHill) {
     const bollardGeo = new THREE.CylinderGeometry(0.16, 0.18, 1.65, 8);
     bollardGeo.translate(0, 0.52, 0);
     const bollardMat = new THREE.MeshStandardMaterial({
@@ -3818,73 +4398,182 @@ export function buildTrackScene(
   gantryGroup.position.copy(startSample.pos);
   gantryGroup.rotation.y = startAngle;
 
-  // Deeply anchored gantry pillars extending 2.4m below track datum so they never float on sloped/embanked starts
-  const pillarGeo = new THREE.BoxGeometry(1.1, 11.0, 1.3);
-  const gantryMetalMat = new THREE.MeshStandardMaterial({
-    color: isOffroad ? 0x1e293b : 0x162235,
-    roughness: 0.4,
-    metalness: 0.55,
-  });
-  const leftPillar = new THREE.Mesh(pillarGeo, gantryMetalMat);
-  leftPillar.position.set(-(halfRoad + 2.4), 3.1, 0);
-  const rightPillar = new THREE.Mesh(pillarGeo, gantryMetalMat);
-  rightPillar.position.set(halfRoad + 2.4, 3.1, 0);
-  for (const side of [-1, 1]) {
-    poleColliders.push({
-      x: startSample.pos.x + startSample.right.x * side * (halfRoad + 2.4),
-      z: startSample.pos.z + startSample.right.z * side * (halfRoad + 2.4),
-      radius: 0.65,
-      sampleIdx: 0,
+  if (isOffroad || isHill) {
+    // Iconic Area 83 & Shiradi Hill Circuit Arched Black & Red/White Checkered START / FINISH Gantry
+    const archDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x151a22,
+      roughness: 0.48,
+      metalness: 0.35,
     });
+    const archRedMat = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      roughness: 0.42,
+      metalness: 0.18,
+    });
+    const archCheckMat = new THREE.MeshStandardMaterial({
+      map: checkerTex,
+      roughness: 0.45,
+      metalness: 0.12,
+    });
+    const archBannerMat = new THREE.MeshStandardMaterial({
+      map: gantryBannerTex,
+      roughness: 0.36,
+      metalness: 0.18,
+      emissive: 0x18181b,
+      emissiveIntensity: isNight ? 0.72 : 0.14,
+    });
+    const trussMat = new THREE.MeshStandardMaterial({
+      color: 0x262d38,
+      roughness: 0.5,
+      metalness: 0.68,
+    });
+
+    const colSpan = halfRoad + 2.35;
+    const colGeo = new THREE.BoxGeometry(1.75, 9.6, 1.85);
+    const colStripeGeo = new THREE.BoxGeometry(0.32, 7.2, 1.92);
+    const shoulderGeo = new THREE.BoxGeometry(2.35, 2.35, 1.92);
+    const headerGeo = new THREE.BoxGeometry(roadWidth + 2.6, 2.35, 1.88);
+    const headerRedCapGeo = new THREE.BoxGeometry(roadWidth + 5.6, 0.32, 1.98);
+    const trussBarGeo = new THREE.BoxGeometry(roadWidth + 4.4, 0.24, 0.24);
+    const podGeo = new THREE.BoxGeometry(0.95, 0.44, 0.34);
+    const podMat = new THREE.MeshStandardMaterial({
+      color: 0xe5252b,
+      emissive: 0xe5252b,
+      emissiveIntensity: isNight ? 1.65 : 0.9,
+      roughness: 0.2,
+    });
+
+    for (const side of [-1, 1] as const) {
+      const col = new THREE.Mesh(colGeo, archDarkMat);
+      col.position.set(side * colSpan, 2.6, 0);
+      col.castShadow = !lowPower;
+      const stripe = new THREE.Mesh(colStripeGeo, archRedMat);
+      stripe.position.set(side * (colSpan - 0.55), 3.6, 0);
+      // Chamfered red-and-white checkered arch shoulder corner blocks
+      const shoulder = new THREE.Mesh(shoulderGeo, archCheckMat);
+      shoulder.position.set(side * (colSpan - 0.65), 7.55, 0);
+      shoulder.rotation.z = side * -0.28;
+      shoulder.castShadow = !lowPower;
+      gantryGroup.add(col, stripe, shoulder);
+
+      poleColliders.push({
+        x: startSample.pos.x + startSample.right.x * side * colSpan,
+        z: startSample.pos.z + startSample.right.z * side * colSpan,
+        radius: 0.92,
+        sampleIdx: 0,
+      });
+    }
+
+    const headerMesh = new THREE.Mesh(headerGeo, [
+      archDarkMat,
+      archDarkMat,
+      archRedMat,
+      archDarkMat,
+      archBannerMat,
+      archBannerMat,
+    ]);
+    headerMesh.position.set(0, 7.85, 0);
+    headerMesh.castShadow = !lowPower;
+    const headerRedCap = new THREE.Mesh(headerRedCapGeo, archRedMat);
+    headerRedCap.position.set(0, 9.08, 0);
+
+    // Lower overhead steel timing truss & race start lights slung under the arch
+    const upperTruss = new THREE.Mesh(trussBarGeo, trussMat);
+    upperTruss.position.set(0, 5.55, 0);
+    const lowerTruss = new THREE.Mesh(trussBarGeo, trussMat);
+    lowerTruss.position.set(0, 5.15, 0);
+    for (let p = -2; p <= 2; p++) {
+      const pod = new THREE.Mesh(podGeo, podMat);
+      pod.position.set(p * 2.0, 5.35, 0.24);
+      gantryGroup.add(pod);
+    }
+
+    gantryGroup.add(headerMesh, headerRedCap, upperTruss, lowerTruss);
+    group.add(gantryGroup);
+    disposables.push(
+      archDarkMat,
+      archRedMat,
+      archCheckMat,
+      archBannerMat,
+      trussMat,
+      colGeo,
+      colStripeGeo,
+      shoulderGeo,
+      headerGeo,
+      headerRedCapGeo,
+      trussBarGeo,
+      podGeo,
+      podMat
+    );
+  } else {
+    // Deeply anchored gantry pillars extending 2.4m below track datum so they never float on sloped/embanked starts
+    const pillarGeo = new THREE.BoxGeometry(1.1, 11.0, 1.3);
+    const gantryMetalMat = new THREE.MeshStandardMaterial({
+      color: 0x162235,
+      roughness: 0.4,
+      metalness: 0.55,
+    });
+    const leftPillar = new THREE.Mesh(pillarGeo, gantryMetalMat);
+    leftPillar.position.set(-(halfRoad + 2.4), 3.1, 0);
+    const rightPillar = new THREE.Mesh(pillarGeo, gantryMetalMat);
+    rightPillar.position.set(halfRoad + 2.4, 3.1, 0);
+    for (const side of [-1, 1]) {
+      poleColliders.push({
+        x: startSample.pos.x + startSample.right.x * side * (halfRoad + 2.4),
+        z: startSample.pos.z + startSample.right.z * side * (halfRoad + 2.4),
+        radius: 0.65,
+        sampleIdx: 0,
+      });
+    }
+
+    const bridgeGeo = new THREE.BoxGeometry(roadWidth + 6.2, 2.2, 1.45);
+    const bridgeBannerMat = new THREE.MeshStandardMaterial({
+      map: gantryBannerTex,
+      roughness: 0.38,
+      metalness: 0.25,
+      emissive: 0x1e293b,
+      emissiveIntensity: isNight ? 0.65 : 0.15,
+    });
+    const bridgeMesh = new THREE.Mesh(bridgeGeo, [
+      gantryMetalMat,
+      gantryMetalMat,
+      gantryMetalMat,
+      gantryMetalMat,
+      bridgeBannerMat,
+      bridgeBannerMat,
+    ]);
+    bridgeMesh.position.set(0, 7.8, 0);
+
+    const accentBarGeo = new THREE.BoxGeometry(roadWidth + 5.8, 0.28, 1.55);
+    const accentBarMat = new THREE.MeshStandardMaterial({
+      color: 0xffd014,
+      emissive: 0xffd014,
+      emissiveIntensity: isNight ? 1.4 : 0.35,
+      roughness: 0.3,
+    });
+    const accentBar = new THREE.Mesh(accentBarGeo, accentBarMat);
+    accentBar.position.set(0, 6.62, 0);
+
+    const podGeo = new THREE.BoxGeometry(1.1, 0.5, 0.38);
+    const podMat = new THREE.MeshStandardMaterial({
+      color: 0xe5252b,
+      emissive: 0xe5252b,
+      emissiveIntensity: isNight ? 1.6 : 0.85,
+      roughness: 0.2,
+    });
+    for (let p = -2; p <= 2; p++) {
+      const pod = new THREE.Mesh(podGeo, podMat);
+      pod.position.set(p * 2.1, 6.22, 0.78);
+      gantryGroup.add(pod);
+    }
+
+    gantryGroup.add(leftPillar, rightPillar, bridgeMesh, accentBar);
+    group.add(gantryGroup);
+    disposables.push(pillarGeo, gantryMetalMat, bridgeGeo, bridgeBannerMat, accentBarGeo, accentBarMat, podGeo, podMat);
   }
 
-  const bridgeGeo = new THREE.BoxGeometry(roadWidth + 6.2, 2.2, 1.45);
-  const bridgeBannerMat = new THREE.MeshStandardMaterial({
-    map: gantryBannerTex,
-    roughness: 0.38,
-    metalness: 0.25,
-    emissive: 0x1e293b,
-    emissiveIntensity: isNight ? 0.65 : 0.15,
-  });
-  const bridgeMesh = new THREE.Mesh(bridgeGeo, [
-    gantryMetalMat,
-    gantryMetalMat,
-    gantryMetalMat,
-    gantryMetalMat,
-    bridgeBannerMat,
-    bridgeBannerMat,
-  ]);
-  bridgeMesh.position.set(0, 7.8, 0);
-
-  const accentBarGeo = new THREE.BoxGeometry(roadWidth + 5.8, 0.28, 1.55);
-  const accentBarMat = new THREE.MeshStandardMaterial({
-    color: 0xffd014,
-    emissive: 0xffd014,
-    emissiveIntensity: isNight ? 1.4 : 0.35,
-    roughness: 0.3,
-  });
-  const accentBar = new THREE.Mesh(accentBarGeo, accentBarMat);
-  accentBar.position.set(0, 6.62, 0);
-
-  const podGeo = new THREE.BoxGeometry(1.1, 0.5, 0.38);
-  const podMat = new THREE.MeshStandardMaterial({
-    color: 0xe5252b,
-    emissive: 0xe5252b,
-    emissiveIntensity: isNight ? 1.6 : 0.85,
-    roughness: 0.2,
-  });
-  for (let p = -2; p <= 2; p++) {
-    const pod = new THREE.Mesh(podGeo, podMat);
-    pod.position.set(p * 2.1, 6.22, 0.78);
-    gantryGroup.add(pod);
-  }
-
-  gantryGroup.add(leftPillar, rightPillar, bridgeMesh, accentBar);
-  group.add(gantryGroup);
-  disposables.push(pillarGeo, gantryMetalMat, bridgeGeo, bridgeBannerMat, accentBarGeo, accentBarMat, podGeo, podMat);
-
-  // 8. Start-Straight Grandstands / Pit Canopies (for Racing, Stadium & Go-Kart; open alpine for Off-Road; city blocks for City!)
-  if (!isOffroad && !isCity && !isStadium) {
+  // 8. Start-Straight Grandstands / Pit Canopies (for Racing & Go-Kart; custom paddock for Area 83 & Shiradi; city blocks for City!)
+  if (!isOffroad && !isHill && !isCity && !isStadium) {
     const standBaseH = isGoKart ? 4.2 : 6.5;
     const standPlinthDepth = 4.0;
     const standGeo = new THREE.BoxGeometry(isGoKart ? 5.5 : 8, standBaseH + standPlinthDepth, isGoKart ? 26 : 42);
@@ -4059,9 +4748,9 @@ export function buildTrackScene(
     return seed / 4294967296;
   };
 
-  // A. Scenic Sparkling Turquoise Trackside Ponds (alpine / natural tracks only — never in City!)
+  // A. Scenic Sparkling Turquoise Trackside Ponds (alpine / meadow tracks only — never in City, Area 83 Woodland, or Shiradi Gorge!)
   const pondCenters: Array<{ x: number; y: number; z: number; rx: number; rz: number }> = [];
-  if (!isCity) {
+  if (!isCity && !isOffroad && !isHill) {
     // Keep ponds in naturally level meadow clearings (never on steep hillsides like off-road start!)
     const candidatePondIndices = isGoKart
       ? [45, 295]
@@ -4152,46 +4841,895 @@ export function buildTrackScene(
     return false;
   };
 
-  // B. 4-Part Layered Stylized Low-Poly Pine Trees (flared bark trunk with deep root base + 3 stacked green cone tiers!)
-  const trunkGeo = new THREE.CylinderGeometry(0.4, 0.78, 5.2, 7);
-  trunkGeo.translate(0, 1.8, 0);
+  // B. 4-Part Layered Trees: Sunlit Broadleaf Woodland / Western Ghats Rainforest Canopies for Area 83 & Shiradi Hill, Layered Pines elsewhere!
+  const isBroadleafForest = isOffroad || isHill;
+  const trunkGeo = isBroadleafForest
+    ? new THREE.CylinderGeometry(0.44, 0.9, 5.8, 7)
+    : new THREE.CylinderGeometry(0.4, 0.78, 5.2, 7);
+  trunkGeo.translate(0, 1.85, 0);
   const trunkMat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x452814 : 0x8e4e24,
+    color: isNight ? 0x3b2414 : isHill ? 0x523620 : isOffroad ? 0x6f4324 : 0x8e4e24,
     roughness: 0.92,
     metalness: 0.0,
     flatShading: true,
   });
 
-  const tier1Geo = new THREE.ConeGeometry(3.45, 4.9, 7);
-  tier1Geo.translate(0, 5.5, 0);
+  const tier1Geo = isBroadleafForest
+    ? new THREE.DodecahedronGeometry(isHill ? 3.85 : 3.35, 1)
+    : new THREE.ConeGeometry(3.45, 4.9, 7);
+  if (isBroadleafForest) {
+    tier1Geo.scale(1.22, 0.84, 1.16);
+    tier1Geo.translate(-0.4, 5.7, 0.2);
+  } else {
+    tier1Geo.translate(0, 5.5, 0);
+  }
   const tier1Mat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x1b4720 : 0x2f8e27,
+    color: isNight ? 0x15391d : isHill ? 0x225a24 : isOffroad ? 0x3c6922 : 0x2f8e27,
+    roughness: 0.86,
+    metalness: 0.02,
+    flatShading: true,
+  });
+
+  const tier2Geo = isBroadleafForest
+    ? new THREE.DodecahedronGeometry(isHill ? 3.15 : 2.72, 1)
+    : new THREE.ConeGeometry(2.75, 4.7, 7);
+  if (isBroadleafForest) {
+    tier2Geo.scale(1.18, 0.8, 1.1);
+    tier2Geo.translate(1.4, 7.2, -0.5);
+  } else {
+    tier2Geo.translate(0, 8.2, 0);
+  }
+  const tier2Mat = new THREE.MeshStandardMaterial({
+    color: isNight ? 0x1c4a24 : isHill ? 0x357a29 : isOffroad ? 0x5c8c26 : 0x49b82c,
     roughness: 0.82,
     metalness: 0.02,
     flatShading: true,
   });
 
-  const tier2Geo = new THREE.ConeGeometry(2.75, 4.7, 7);
-  tier2Geo.translate(0, 8.2, 0);
-  const tier2Mat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x235927 : 0x49b82c,
-    roughness: 0.80,
-    metalness: 0.02,
-    flatShading: true,
-  });
-
-  const tier3Geo = new THREE.ConeGeometry(1.95, 4.3, 7);
-  tier3Geo.translate(0, 10.8, 0);
+  const tier3Geo = isBroadleafForest
+    ? new THREE.DodecahedronGeometry(isHill ? 2.55 : 2.25, 1)
+    : new THREE.ConeGeometry(1.95, 4.3, 7);
+  if (isBroadleafForest) {
+    tier3Geo.scale(1.12, 0.85, 1.08);
+    tier3Geo.translate(-0.35, 8.7, 0.35);
+  } else {
+    tier3Geo.translate(0, 10.8, 0);
+  }
   const tier3Mat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x2d6d2d : 0x6dd136,
+    color: isNight ? 0x245d2a : isHill ? 0x629e2e : isOffroad ? 0x89aa2e : 0x6dd136,
     roughness: 0.78,
     metalness: 0.02,
     flatShading: true,
   });
 
   // =========================================================================
-  // 10B. SPECIALTY TRACK LANDMARKS (City Skyline, Riverside River, Stadium Bowl)
+  // 10B. SPECIALTY TRACK LANDMARKS (Area 83 Pit Paddock, City Skyline, Riverside River, Stadium Bowl)
   // =========================================================================
+  const area83ClearZones: Array<{ x: number; z: number; r: number }> = [];
+  if (isOffroad) {
+    // Shared materials for Area 83 Raceway landmarks
+    const steelFrameMat = new THREE.MeshStandardMaterial({ color: 0x252c36, roughness: 0.46, metalness: 0.65 });
+    const whiteWallMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x8a929e : 0xeae6de,
+      roughness: 0.78,
+      metalness: 0.05,
+    });
+    const concreteMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x454a52 : 0x8b867d,
+      roughness: 0.92,
+      metalness: 0.04,
+    });
+    const timberMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x4a3220 : 0x855630,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+    const roofMetalMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x3b4454 : 0xb8bec8,
+      roughness: 0.44,
+      metalness: 0.45,
+    });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x1e293b : 0x1f2937,
+      emissive: isNight ? 0xf59e0b : 0x000000,
+      emissiveIntensity: isNight ? 0.55 : 0,
+      roughness: 0.2,
+      metalness: 0.75,
+    });
+    const spareTireMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.9, metalness: 0.05 });
+    const canopyMatBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.62 });
+    const canopyMatRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.62 });
+    const canopyMatWhite = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+    const canopyMatYellow = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.55 });
+    const spareTireGeo = new THREE.TorusGeometry(0.38, 0.17, 7, 12);
+    spareTireGeo.rotateX(Math.PI / 2);
+
+    // 1. Five Pop-Up Pit Paddock Canopy Tents flanking Start/Finish straight (Blue, White, Red, White)
+    const canopyLegGeo = new THREE.BoxGeometry(0.14, 4.4, 0.14);
+    const canopyRoofGeo = new THREE.ConeGeometry(4.1, 1.45, 4);
+    canopyRoofGeo.rotateY(Math.PI / 4);
+    const canopyValanceGeo = new THREE.BoxGeometry(5.6, 0.52, 5.6);
+    const tableTopGeo = new THREE.BoxGeometry(2.8, 0.12, 1.1);
+    const tableLegGeo = new THREE.BoxGeometry(2.5, 0.85, 0.9);
+
+    const canopyPlacements: Array<{ idx: number; side: -1 | 1; lat: number; mat: THREE.Material }> = [
+      // Outer South paddock just West of Start/Finish arch (Blue + White canopies)
+      { idx: 12, side: -1, lat: barrierOffset + 6.4, mat: canopyMatWhite },
+      { idx: 18, side: -1, lat: barrierOffset + 6.4, mat: canopyMatBlue },
+      // Inner North paddock just East of Start/Finish arch (Blue + Red + White canopies)
+      { idx: 742, side: 1, lat: barrierOffset + 6.2, mat: canopyMatWhite },
+      { idx: 748, side: 1, lat: barrierOffset + 6.2, mat: canopyMatRed },
+      { idx: 754, side: 1, lat: barrierOffset + 6.2, mat: canopyMatBlue },
+    ];
+
+    for (const cp of canopyPlacements) {
+      const s = samples[cp.idx % samples.length];
+      const cx = s.pos.x + s.right.x * cp.side * cp.lat;
+      const cz = s.pos.z + s.right.z * cp.side * cp.lat;
+      if (!isClearOfTrack(cx, cz, barrierOffset + 3.0)) continue;
+      const gy = sampleMeshGroundY(cx, cz);
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+
+      const tent = new THREE.Group();
+      tent.position.set(cx, gy, cz);
+      tent.rotation.y = yaw;
+
+      for (const lx of [-2.6, 2.6]) {
+        for (const lz of [-2.6, 2.6]) {
+          const leg = new THREE.Mesh(canopyLegGeo, steelFrameMat);
+          leg.position.set(lx, 1.0, lz);
+          tent.add(leg);
+        }
+      }
+      const valance = new THREE.Mesh(canopyValanceGeo, cp.mat);
+      valance.position.y = 3.05;
+      valance.castShadow = !lowPower;
+      const roof = new THREE.Mesh(canopyRoofGeo, cp.mat);
+      roof.position.y = 4.02;
+      roof.castShadow = !lowPower;
+
+      const tableTop = new THREE.Mesh(tableTopGeo, whiteWallMat);
+      tableTop.position.set(0, 0.92, -0.4);
+      const tableBase = new THREE.Mesh(tableLegGeo, steelFrameMat);
+      tableBase.position.set(0, 0.44, -0.4);
+      tent.add(valance, roof, tableTop, tableBase);
+
+      // Stacked spare rally tires beside each pit tent
+      for (let t = 0; t < 3; t++) {
+        const st = new THREE.Mesh(spareTireGeo, spareTireMat);
+        st.position.set(3.25, 0.18 + t * 0.34, 1.5);
+        tent.add(st);
+      }
+
+      group.add(tent);
+      area83ClearZones.push({ x: cx, z: cz, r: 7.5 });
+      boxColliders.push({
+        x: cx,
+        z: cz,
+        halfW: 2.8,
+        halfD: 2.8,
+        cosYaw: Math.cos(yaw),
+        sinYaw: Math.sin(yaw),
+        sampleIdx: cp.idx % samples.length,
+      });
+    }
+
+    // 2. 2-Story Race Marshal Observation Tower beside Start/Finish straight
+    const towerSample = samples[726 % samples.length];
+    const towerLat = barrierOffset + 7.2;
+    const tx = towerSample.pos.x + towerSample.right.x * towerLat;
+    const tz = towerSample.pos.z + towerSample.right.z * towerLat;
+    const ty = sampleMeshGroundY(tx, tz);
+    const towerYaw = Math.atan2(towerSample.tangent.x, towerSample.tangent.z);
+
+    const towerGroup = new THREE.Group();
+    towerGroup.position.set(tx, ty, tz);
+    towerGroup.rotation.y = towerYaw;
+
+    const towerPostGeo = new THREE.BoxGeometry(0.24, 10.6, 0.24);
+    const towerBraceGeo = new THREE.BoxGeometry(0.12, 5.4, 0.12);
+    const towerDeckGeo = new THREE.BoxGeometry(5.0, 0.32, 5.0);
+    const towerRailGeo = new THREE.BoxGeometry(5.0, 0.14, 0.14);
+    const towerWallGeo = new THREE.BoxGeometry(4.8, 1.15, 0.16);
+    const towerRoofGeo = new THREE.ConeGeometry(4.2, 2.0, 4);
+    towerRoofGeo.rotateY(Math.PI / 4);
+
+    for (const sx of [-2.2, 2.2]) {
+      for (const sz of [-2.2, 2.2]) {
+        const post = new THREE.Mesh(towerPostGeo, steelFrameMat);
+        post.position.set(sx, 3.1, sz);
+        post.castShadow = !lowPower;
+        towerGroup.add(post);
+      }
+    }
+    // Cross X-bracing under observation deck
+    for (const sz of [-2.2, 2.2]) {
+      const b1 = new THREE.Mesh(towerBraceGeo, steelFrameMat);
+      b1.position.set(0, 2.15, sz);
+      b1.rotation.z = 0.78;
+      const b2 = new THREE.Mesh(towerBraceGeo, steelFrameMat);
+      b2.position.set(0, 2.15, sz);
+      b2.rotation.z = -0.78;
+      towerGroup.add(b1, b2);
+    }
+    const deck = new THREE.Mesh(towerDeckGeo, timberMat);
+    deck.position.y = 4.45;
+    deck.castShadow = !lowPower;
+    const midFloor = new THREE.Mesh(towerDeckGeo, concreteMat);
+    midFloor.scale.set(1.06, 0.8, 1.06);
+    midFloor.position.y = 0.08;
+    const parapetFront = new THREE.Mesh(towerWallGeo, timberMat);
+    parapetFront.position.set(0, 5.15, -2.32);
+    const parapetBack = new THREE.Mesh(towerWallGeo, timberMat);
+    parapetBack.position.set(0, 5.15, 2.32);
+    const railL = new THREE.Mesh(towerRailGeo, steelFrameMat);
+    railL.position.set(-2.35, 5.65, 0);
+    railL.rotation.y = Math.PI / 2;
+    const railR = new THREE.Mesh(towerRailGeo, steelFrameMat);
+    railR.position.set(2.35, 5.65, 0);
+    railR.rotation.y = Math.PI / 2;
+    const towerRoof = new THREE.Mesh(towerRoofGeo, canopyMatWhite);
+    towerRoof.position.y = 8.95;
+    towerRoof.castShadow = !lowPower;
+
+    towerGroup.add(midFloor, deck, parapetFront, parapetBack, railL, railR, towerRoof);
+    group.add(towerGroup);
+    area83ClearZones.push({ x: tx, z: tz, r: 9.0 });
+    boxColliders.push({
+      x: tx,
+      z: tz,
+      halfW: 2.6,
+      halfD: 2.6,
+      cosYaw: Math.cos(towerYaw),
+      sinYaw: Math.sin(towerYaw),
+      sampleIdx: 726 % samples.length,
+    });
+
+    // 3. White Concrete Timing & Pit Office Building at outer bottom-left corner near Turn 1
+    const officeSample = samples[34];
+    const officeLat = barrierOffset + 12.8;
+    const ox = officeSample.pos.x - officeSample.right.x * officeLat;
+    const oz = officeSample.pos.z - officeSample.right.z * officeLat;
+    const oy = sampleMeshGroundY(ox, oz);
+    const officeYaw = Math.atan2(officeSample.tangent.x, officeSample.tangent.z);
+
+    const officeGroup = new THREE.Group();
+    officeGroup.position.set(ox, oy, oz);
+    officeGroup.rotation.y = officeYaw;
+
+    const officePlinthGeo = new THREE.BoxGeometry(11.4, 3.6, 8.2);
+    const officeBodyGeo = new THREE.BoxGeometry(10.8, 4.4, 7.6);
+    const officeRoofLipGeo = new THREE.BoxGeometry(11.2, 0.55, 8.0);
+    const officeAcGeo = new THREE.BoxGeometry(2.1, 1.0, 1.6);
+    const officeWinGeo = new THREE.BoxGeometry(2.2, 1.35, 0.18);
+    const officeDoorGeo = new THREE.BoxGeometry(1.4, 2.55, 0.18);
+
+    const oPlinth = new THREE.Mesh(officePlinthGeo, concreteMat);
+    oPlinth.position.y = -1.65;
+    const oBody = new THREE.Mesh(officeBodyGeo, whiteWallMat);
+    oBody.position.y = 2.2;
+    oBody.castShadow = !lowPower;
+    const oRoof = new THREE.Mesh(officeRoofLipGeo, roofMetalMat);
+    oRoof.position.y = 4.55;
+    const oAc = new THREE.Mesh(officeAcGeo, concreteMat);
+    oAc.position.set(-2.4, 5.25, 0.8);
+    const oWin1 = new THREE.Mesh(officeWinGeo, glassMat);
+    oWin1.position.set(-2.6, 2.5, -3.82);
+    const oWin2 = new THREE.Mesh(officeWinGeo, glassMat);
+    oWin2.position.set(2.4, 2.5, -3.82);
+    const oDoor = new THREE.Mesh(officeDoorGeo, steelFrameMat);
+    oDoor.position.set(0, 1.32, -3.82);
+    officeGroup.add(oPlinth, oBody, oRoof, oAc, oWin1, oWin2, oDoor);
+
+    for (let stIdx = 0; stIdx < 4; stIdx++) {
+      for (let t = 0; t < 3; t++) {
+        const st = new THREE.Mesh(spareTireGeo, spareTireMat);
+        st.position.set(6.4 + (stIdx % 2) * 1.15, 0.18 + t * 0.34, -2.0 + Math.floor(stIdx / 2) * 1.2);
+        officeGroup.add(st);
+      }
+    }
+    group.add(officeGroup);
+    area83ClearZones.push({ x: ox, z: oz, r: 12.5 });
+    boxColliders.push({
+      x: ox,
+      z: oz,
+      halfW: 5.5,
+      halfD: 4.0,
+      cosYaw: Math.cos(officeYaw),
+      sinYaw: Math.sin(officeYaw),
+      sampleIdx: 34,
+    });
+
+    // 4. Hillside Open-Sided Timber Viewing Pavilion / Garage Shed overlooking upper north-east curve (near P25)
+    let pavSampleIdx = 560;
+    let bestPavDistSq = Infinity;
+    for (let i = 0; i < samples.length; i++) {
+      const dx = samples[i].pos.x - 148;
+      const dz = samples[i].pos.z + 156;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < bestPavDistSq) {
+        bestPavDistSq = dSq;
+        pavSampleIdx = i;
+      }
+    }
+    const pavS = samples[pavSampleIdx];
+    const pavLat = barrierOffset + 9.4;
+    // Place on outer north-east hillside (-right or +right whichever is further from track center)
+    let pavSide: -1 | 1 = -1;
+    const pTestA = { x: pavS.pos.x - pavS.right.x * pavLat, z: pavS.pos.z - pavS.right.z * pavLat };
+    const pTestB = { x: pavS.pos.x + pavS.right.x * pavLat, z: pavS.pos.z + pavS.right.z * pavLat };
+    if (!isClearOfTrack(pTestA.x, pTestA.z, barrierOffset + 4.0) && isClearOfTrack(pTestB.x, pTestB.z, barrierOffset + 4.0)) {
+      pavSide = 1;
+    }
+    const pavX = pavS.pos.x + pavS.right.x * pavSide * pavLat;
+    const pavZ = pavS.pos.z + pavS.right.z * pavSide * pavLat;
+    const pavY = sampleMeshGroundY(pavX, pavZ);
+    const pavYaw = Math.atan2(pavS.tangent.x, pavS.tangent.z);
+
+    const pavGroup = new THREE.Group();
+    pavGroup.position.set(pavX, pavY, pavZ);
+    pavGroup.rotation.y = pavYaw;
+
+    const pavSlabGeo = new THREE.BoxGeometry(8.6, 4.2, 16.4);
+    const pavPostGeo = new THREE.BoxGeometry(0.32, 4.8, 0.32);
+    const pavBackWallGeo = new THREE.BoxGeometry(0.28, 3.6, 15.8);
+    const pavRoofHalfGeo = new THREE.BoxGeometry(5.6, 0.24, 17.6);
+    const pavGableSignGeo = new THREE.BoxGeometry(8.2, 1.1, 0.22);
+
+    const pavSlab = new THREE.Mesh(pavSlabGeo, concreteMat);
+    pavSlab.position.y = -1.9;
+    const pavBackWall = new THREE.Mesh(pavBackWallGeo, whiteWallMat);
+    pavBackWall.position.set(pavSide * 3.8, 1.9, 0);
+    pavBackWall.castShadow = !lowPower;
+    pavGroup.add(pavSlab, pavBackWall);
+
+    for (const pz of [-7.2, -2.4, 2.4, 7.2]) {
+      for (const px of [-3.8, 3.8]) {
+        const post = new THREE.Mesh(pavPostGeo, timberMat);
+        post.position.set(px, 2.4, pz);
+        post.castShadow = !lowPower;
+        pavGroup.add(post);
+      }
+    }
+    const roofL = new THREE.Mesh(pavRoofHalfGeo, roofMetalMat);
+    roofL.position.set(-2.35, 5.25, 0);
+    roofL.rotation.z = 0.26;
+    roofL.castShadow = !lowPower;
+    const roofR = new THREE.Mesh(pavRoofHalfGeo, roofMetalMat);
+    roofR.position.set(2.35, 5.25, 0);
+    roofR.rotation.z = -0.26;
+    roofR.castShadow = !lowPower;
+    const gableBanner = new THREE.Mesh(pavGableSignGeo, canopyMatWhite);
+    gableBanner.position.set(0, 4.55, 8.2);
+    pavGroup.add(roofL, roofR, gableBanner);
+
+    group.add(pavGroup);
+    area83ClearZones.push({ x: pavX, z: pavZ, r: 14.0 });
+    boxColliders.push({
+      x: pavX,
+      z: pavZ,
+      halfW: 4.4,
+      halfD: 8.2,
+      cosYaw: Math.cos(pavYaw),
+      sinYaw: Math.sin(pavYaw),
+      sampleIdx: pavSampleIdx,
+    });
+
+    // 5. Vibrant Trackside Rally Feather Flags & Low Sponsor Boards along Start/Finish & Key Curves
+    const flagPoleGeo = new THREE.CylinderGeometry(0.05, 0.07, 5.2, 6);
+    flagPoleGeo.translate(0, 2.2, 0);
+    const flagSailGeo = new THREE.BoxGeometry(0.08, 2.85, 0.92);
+    flagSailGeo.translate(0, 3.35, 0.48);
+    const flagMats = [canopyMatRed, canopyMatBlue, canopyMatWhite, canopyMatYellow];
+    const flagIndices = [
+      708, 718, 728, 738, 748, 756, 8, 20, 32,
+      95, 165, 250, 335, 420, 505, 585, 650,
+    ];
+    for (let f = 0; f < flagIndices.length; f++) {
+      const si = flagIndices[f] % samples.length;
+      const fs = samples[si];
+      const fSide = f % 2 === 0 ? 1 : -1;
+      const fLat = barrierOffset + 2.25;
+      const fx = fs.pos.x + fs.right.x * fSide * fLat;
+      const fz = fs.pos.z + fs.right.z * fSide * fLat;
+      if (!isClearOfTrack(fx, fz, barrierOffset + 1.4)) continue;
+      const fy = sampleRoadsideGroundY(fx, fz, fs.pos.y, fLat);
+      const flagGroup = new THREE.Group();
+      flagGroup.position.set(fx, fy - 0.15, fz);
+      flagGroup.rotation.y = Math.atan2(fs.tangent.x, fs.tangent.z) + (f % 3 - 1) * 0.25;
+      const pole = new THREE.Mesh(flagPoleGeo, steelFrameMat);
+      const sail = new THREE.Mesh(flagSailGeo, flagMats[f % flagMats.length]);
+      flagGroup.add(pole, sail);
+      group.add(flagGroup);
+    }
+
+    const boardGeo = new THREE.BoxGeometry(0.18, 1.05, 4.6);
+    const boardIndices = [714, 732, 746, 6, 22, 38];
+    for (let b = 0; b < boardIndices.length; b++) {
+      const si = boardIndices[b] % samples.length;
+      const bs = samples[si];
+      const bLat = barrierOffset + 1.85;
+      const bx = bs.pos.x + bs.right.x * bLat;
+      const bz = bs.pos.z + bs.right.z * bLat;
+      const by = sampleRoadsideGroundY(bx, bz, bs.pos.y, bLat);
+      const board = new THREE.Mesh(boardGeo, b % 2 === 0 ? canopyMatWhite : canopyMatRed);
+      board.position.set(bx, by + 0.55, bz);
+      board.rotation.y = Math.atan2(bs.tangent.x, bs.tangent.z);
+      group.add(board);
+    }
+
+    disposables.push(
+      steelFrameMat,
+      whiteWallMat,
+      concreteMat,
+      timberMat,
+      roofMetalMat,
+      glassMat,
+      spareTireMat,
+      canopyMatBlue,
+      canopyMatRed,
+      canopyMatWhite,
+      canopyMatYellow,
+      spareTireGeo,
+      canopyLegGeo,
+      canopyRoofGeo,
+      canopyValanceGeo,
+      tableTopGeo,
+      tableLegGeo,
+      towerPostGeo,
+      towerBraceGeo,
+      towerDeckGeo,
+      towerRailGeo,
+      towerWallGeo,
+      towerRoofGeo,
+      officePlinthGeo,
+      officeBodyGeo,
+      officeRoofLipGeo,
+      officeAcGeo,
+      officeWinGeo,
+      officeDoorGeo,
+      pavSlabGeo,
+      pavPostGeo,
+      pavBackWallGeo,
+      pavRoofHalfGeo,
+      pavGableSignGeo,
+      flagPoleGeo,
+      flagSailGeo,
+      boardGeo
+    );
+  }
+
+  // SHIRADI HILL CIRCUIT LANDMARKS:
+  // Deep Eastern Turquoise Mountain River Gorge, Valley Mist Clouds, View Points 1/2/3 Gazebos,
+  // Basalt Cliff Outcrops & Start/Finish Paddock Village!
+  const shiradiClearZones: Array<{ x: number; z: number; r: number }> = [];
+  if (isHill) {
+    // 1. Winding Turquoise Mountain River flowing through the deep Eastern Valley Gorge
+    const riverTexCanvas = document.createElement('canvas');
+    riverTexCanvas.width = 256;
+    riverTexCanvas.height = 512;
+    const rCtx = riverTexCanvas.getContext('2d')!;
+    const rGrad = rCtx.createLinearGradient(0, 0, 256, 0);
+    rGrad.addColorStop(0, isNight ? '#0a2538' : '#186d8c');
+    rGrad.addColorStop(0.22, isNight ? '#113c59' : '#259ec4');
+    rGrad.addColorStop(0.5, isNight ? '#164d70' : '#32b8de');
+    rGrad.addColorStop(0.78, isNight ? '#113c59' : '#259ec4');
+    rGrad.addColorStop(1, isNight ? '#0a2538' : '#186d8c');
+    rCtx.fillStyle = rGrad;
+    rCtx.fillRect(0, 0, 256, 512);
+    // Frothy whitewater mountain rapids & glistening current streaks
+    for (let i = 0; i < 240; i++) {
+      const rx = 18 + Math.random() * 220;
+      const ry = Math.random() * 512;
+      const rw = 2 + Math.random() * 7;
+      const rh = 16 + Math.random() * 44;
+      rCtx.fillStyle =
+        i % 3 === 0
+          ? isNight
+            ? 'rgba(148, 210, 238, 0.24)'
+            : 'rgba(240, 252, 255, 0.42)'
+          : isNight
+          ? 'rgba(92, 168, 206, 0.16)'
+          : 'rgba(186, 238, 252, 0.28)';
+      rCtx.fillRect(rx, ry, rw, rh);
+    }
+    const shiradiRiverTex = new THREE.CanvasTexture(riverTexCanvas);
+    shiradiRiverTex.wrapS = THREE.RepeatWrapping;
+    shiradiRiverTex.wrapT = THREE.RepeatWrapping;
+    shiradiRiverTex.repeat.set(1, 20);
+    shiradiRiverTex.colorSpace = THREE.SRGBColorSpace;
+    shiradiRiverTex.anisotropy = effectiveAniso;
+
+    const riverSegs = 90;
+    const riverPositions: number[] = [];
+    const riverUvs: number[] = [];
+    const riverIndices: number[] = [];
+    const riverHalfWidth = 31;
+    const riverY = -21.0;
+    for (let i = 0; i <= riverSegs; i++) {
+      const u = i / riverSegs;
+      const rz = -540 + u * 1080;
+      const cx = shiradiGorgeCenterX(rz);
+      const nextCx = shiradiGorgeCenterX(rz + 8);
+      const tx = nextCx - cx;
+      const tz = 8;
+      const tLen = Math.hypot(tx, tz) || 1;
+      const rightX = tz / tLen;
+      const rightZ = -tx / tLen;
+      riverPositions.push(cx - rightX * riverHalfWidth, riverY, rz - rightZ * riverHalfWidth);
+      riverPositions.push(cx + rightX * riverHalfWidth, riverY, rz + rightZ * riverHalfWidth);
+      riverUvs.push(0, u);
+      riverUvs.push(1, u);
+      if (i < riverSegs) {
+        const base = i * 2;
+        riverIndices.push(base, base + 2, base + 1);
+        riverIndices.push(base + 1, base + 2, base + 3);
+      }
+    }
+    const shiradiRiverGeo = new THREE.BufferGeometry();
+    shiradiRiverGeo.setAttribute('position', new THREE.Float32BufferAttribute(riverPositions, 3));
+    shiradiRiverGeo.setAttribute('uv', new THREE.Float32BufferAttribute(riverUvs, 2));
+    shiradiRiverGeo.setIndex(riverIndices);
+    shiradiRiverGeo.computeVertexNormals();
+    const shiradiRiverMat = new THREE.MeshStandardMaterial({
+      map: shiradiRiverTex,
+      roughness: 0.14,
+      metalness: 0.3,
+      envMapIntensity: 1.2,
+      side: THREE.DoubleSide,
+    });
+    const shiradiRiverMesh = new THREE.Mesh(shiradiRiverGeo, shiradiRiverMat);
+    shiradiRiverMesh.receiveShadow = true;
+    group.add(shiradiRiverMesh);
+
+    // Mossy dark river boulders lining both rocky banks of the gorge rapids
+    const riverRockGeo = new THREE.DodecahedronGeometry(2.6, 0);
+    const riverRockMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x333c44 : 0x5c6668,
+      roughness: 0.9,
+      metalness: 0.04,
+      flatShading: true,
+    });
+    const riverRockCount = lowPower ? 70 : 120;
+    const riverRockInst = new THREE.InstancedMesh(riverRockGeo, riverRockMat, riverRockCount);
+    for (let i = 0; i < riverRockCount; i++) {
+      const rz = -420 + (i / riverRockCount) * 840 + (rand() - 0.5) * 18;
+      const side = i % 2 === 0 ? -1 : 1;
+      const inStream = i % 7 === 0;
+      const lat = inStream ? (rand() - 0.5) * 26 : side * (22 + rand() * 14);
+      const rx = shiradiGorgeCenterX(rz) + lat;
+      const sx = 0.8 + rand() * 1.9;
+      const sy = 0.55 + rand() * 1.15;
+      const sz = 0.8 + rand() * 1.9;
+      dummy.position.set(rx, inStream ? riverY - 0.35 : riverY - 0.1 + rand() * 1.2, rz);
+      dummy.rotation.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      riverRockInst.setMatrixAt(i, dummy.matrix);
+    }
+    riverRockInst.instanceMatrix.needsUpdate = true;
+    riverRockInst.computeBoundingSphere();
+    group.add(riverRockInst);
+
+    // 2. Soft Drifting Valley Mist Wisps hovering inside the deep river gorge & western forest valleys
+    const vMistCanvas = document.createElement('canvas');
+    vMistCanvas.width = 128;
+    vMistCanvas.height = 128;
+    const vmCtx = vMistCanvas.getContext('2d')!;
+    const vmGrad = vmCtx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    vmGrad.addColorStop(0, 'rgba(235, 245, 252, 0.42)');
+    vmGrad.addColorStop(0.5, 'rgba(218, 234, 246, 0.2)');
+    vmGrad.addColorStop(1, 'rgba(206, 226, 242, 0)');
+    vmCtx.fillStyle = vmGrad;
+    vmCtx.fillRect(0, 0, 128, 128);
+    const vMistTex = new THREE.CanvasTexture(vMistCanvas);
+    vMistTex.colorSpace = THREE.SRGBColorSpace;
+    const vMistMat = new THREE.SpriteMaterial({
+      map: vMistTex,
+      color: isNight ? 0x475569 : isEvening ? 0xf5d0b5 : 0xf1f7fc,
+      transparent: true,
+      opacity: isNight ? 0.35 : 0.62,
+      depthWrite: false,
+    });
+    const mistSites: Array<[number, number, number, number, number]> = [
+      // Eastern river gorge mist banks hovering dramatically above the turquoise rapids
+      [shiradiGorgeCenterX(-260), -6, -260, 110, 34],
+      [shiradiGorgeCenterX(-130), -9, -130, 125, 38],
+      [shiradiGorgeCenterX(20), -11, 20, 118, 36],
+      [shiradiGorgeCenterX(170), -12, 170, 128, 38],
+      [shiradiGorgeCenterX(300), -10, 300, 130, 40],
+      // Western & Southern deep valley mist clouds
+      [-310, -4, -140, 120, 36],
+      [-325, -8, 20, 130, 38],
+      [-300, -10, 180, 125, 38],
+      [-140, -12, 340, 140, 40],
+      [80, -12, 345, 135, 38],
+      [40, 6, -370, 140, 40],
+    ];
+    for (const [mx, my, mz, mw, mh] of mistSites) {
+      const sp = new THREE.Sprite(vMistMat);
+      sp.position.set(mx, my, mz);
+      sp.scale.set(mw, mh, 1);
+      group.add(sp);
+    }
+
+    // 3. Shared Materials for Shiradi Viewpoint Gazebos, Basalt Cliffs & Start/Finish Paddock Village
+    const shWoodMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x422a18 : 0x7c4e28,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+    const shDeckMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x3b352e : 0x9c8264,
+      roughness: 0.9,
+      metalness: 0.02,
+    });
+    const shTerracottaRoofMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x6b281c : 0xc2482c,
+      roughness: 0.72,
+      metalness: 0.08,
+      flatShading: true,
+    });
+    const shThatchRoofMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x52422d : 0xa38558,
+      roughness: 0.88,
+      metalness: 0.02,
+      flatShading: true,
+    });
+    const shSignYellowMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: isNight ? 0x713f12 : 0x000000,
+      emissiveIntensity: isNight ? 0.55 : 0,
+      roughness: 0.35,
+      metalness: 0.15,
+    });
+    const shSignDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.45,
+      metalness: 0.3,
+    });
+    const shConcreteMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x374151 : 0x6b7280,
+      roughness: 0.9,
+      metalness: 0.05,
+    });
+    const shTentRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
+    const shTentWhite = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.62 });
+    const shTentYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.58 });
+    const shTentBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 });
+
+    // Helper: place an authentic Shiradi cliffside Viewpoint Overlook + Octagonal Gazebo + Yellow Viewpoint Sign!
+    const gazeboDeckGeo = new THREE.CylinderGeometry(5.6, 6.0, 0.55, 8);
+    const gazeboPilingGeo = new THREE.CylinderGeometry(0.32, 0.4, 14.0, 6);
+    const gazeboPostGeo = new THREE.CylinderGeometry(0.16, 0.18, 3.6, 6);
+    const gazeboRoofGeo = new THREE.ConeGeometry(4.9, 2.35, 8);
+    const gazeboRailGeo = new THREE.CylinderGeometry(5.35, 5.35, 0.95, 8, 1, true);
+    const signPoleGeo = new THREE.CylinderGeometry(0.12, 0.14, 4.4, 6);
+    const signBoardGeo = new THREE.BoxGeometry(3.4, 1.1, 0.18);
+    const signCamGeo = new THREE.BoxGeometry(1.15, 0.82, 0.24);
+
+    const buildViewpointGazebo = (
+      targetX: number,
+      targetZ: number,
+      outwardDirX: number,
+      outwardDirZ: number,
+      hasGazebo: boolean,
+      terracottaRoof: boolean
+    ) => {
+      // Snap cleanly to the nearest track sample and offset safely outside the yellow guardrail
+      let bestIdx = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < samples.length; i++) {
+        const dx = samples[i].pos.x - targetX;
+        const dz = samples[i].pos.z - targetZ;
+        const d = dx * dx + dz * dz;
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = i;
+        }
+      }
+      const s = samples[bestIdx];
+      const dotR = s.right.x * outwardDirX + s.right.z * outwardDirZ;
+      const side = dotR >= 0 ? 1 : -1;
+      const lat = barrierOffset + 7.2;
+      const vx = s.pos.x + s.right.x * side * lat;
+      const vz = s.pos.z + s.right.z * side * lat;
+      const vy = s.pos.y - 0.15;
+
+      const vpGroup = new THREE.Group();
+      vpGroup.position.set(vx, vy, vz);
+      vpGroup.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
+
+      // Cliffside terrace deck anchored deeply into the mountainside on 6 heavy pilings (zero floating!)
+      const deck = new THREE.Mesh(gazeboDeckGeo, shDeckMat);
+      deck.position.y = 0.05;
+      deck.receiveShadow = true;
+      vpGroup.add(deck);
+
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        const piling = new THREE.Mesh(gazeboPilingGeo, shConcreteMat);
+        piling.position.set(Math.cos(a) * 4.4, -7.0, Math.sin(a) * 4.4);
+        vpGroup.add(piling);
+      }
+
+      const rail = new THREE.Mesh(gazeboRailGeo, shWoodMat);
+      rail.position.y = 0.72;
+      vpGroup.add(rail);
+
+      if (hasGazebo) {
+        for (let p = 0; p < 6; p++) {
+          const a = (p / 6) * Math.PI * 2;
+          const post = new THREE.Mesh(gazeboPostGeo, shWoodMat);
+          post.position.set(Math.cos(a) * 3.4, 2.0, Math.sin(a) * 3.4);
+          post.castShadow = !lowPower;
+          vpGroup.add(post);
+        }
+        const roof = new THREE.Mesh(
+          gazeboRoofGeo,
+          terracottaRoof ? shTerracottaRoofMat : shThatchRoofMat
+        );
+        roof.position.y = 4.95;
+        roof.castShadow = !lowPower;
+        vpGroup.add(roof);
+      }
+
+      // Iconic Yellow View Point Camera Marker Post
+      const signPole = new THREE.Mesh(signPoleGeo, shSignYellowMat);
+      signPole.position.set(side * -2.2, 2.2, 3.6);
+      const signBoard = new THREE.Mesh(signBoardGeo, shSignDarkMat);
+      signBoard.position.set(side * -2.2, 4.15, 3.6);
+      const signCam = new THREE.Mesh(signCamGeo, shSignYellowMat);
+      signCam.position.set(side * -2.2, 5.15, 3.6);
+      vpGroup.add(signPole, signBoard, signCam);
+
+      group.add(vpGroup);
+      shiradiClearZones.push({ x: vx, z: vz, r: 12.5 });
+      boxColliders.push({
+        x: vx,
+        z: vz,
+        halfW: 5.5,
+        halfD: 5.5,
+        cosYaw: Math.cos(vpGroup.rotation.y),
+        sinYaw: Math.sin(vpGroup.rotation.y),
+        sampleIdx: bestIdx,
+      });
+    };
+
+    // View Point 1: Western Hairpin Bluff (Rustic Timber Gazebo overlooking Western Valley)
+    buildViewpointGazebo(-168, 62, -1, 0, true, false);
+    // View Point 2: Northern Summit Rocky Crag Overlook
+    buildViewpointGazebo(-22, -214, -0.8, 0.2, false, false);
+    // View Point 3: Northeast Summit Bluff (Terracotta-Roofed Gazebo overlooking Turquoise River Gorge!)
+    buildViewpointGazebo(248, -242, 0.85, -0.5, true, true);
+
+    // 4. Start / Finish Paddock Village directly South (+Z) of Start/Finish Straight (Red, White, Yellow, Blue Tents!)
+    const padSlabGeo = new THREE.BoxGeometry(46, 12.0, 18.5);
+    const padTentRoofGeo = new THREE.ConeGeometry(3.4, 1.9, 4);
+    padTentRoofGeo.rotateY(Math.PI / 4);
+    const padTentLegGeo = new THREE.CylinderGeometry(0.09, 0.1, 3.2, 6);
+    const padS = samples[0];
+    const padYaw = Math.atan2(padS.tangent.x, padS.tangent.z);
+    // Right of heading East (+X) is South (+Z)!
+    const padLat = barrierOffset + 10.6;
+    const padX = padS.pos.x + padS.right.x * padLat;
+    const padZ = padS.pos.z + padS.right.z * padLat;
+    const padY = padS.pos.y - 0.12;
+
+    const padGroup = new THREE.Group();
+    padGroup.position.set(padX, padY, padZ);
+    padGroup.rotation.y = padYaw;
+
+    const padSlab = new THREE.Mesh(padSlabGeo, shConcreteMat);
+    padSlab.position.y = -6.0;
+    padSlab.receiveShadow = true;
+    padGroup.add(padSlab);
+
+    const tentSpecs = [
+      { z: -15.5, mat: shTentRed },
+      { z: -8.5, mat: shTentWhite },
+      { z: -1.5, mat: shTentYellow },
+      { z: 7.5, mat: shTentRed },
+      { z: 14.5, mat: shTentBlue },
+    ];
+    for (const ts of tentSpecs) {
+      const roof = new THREE.Mesh(padTentRoofGeo, ts.mat);
+      roof.position.set(0, 3.85, ts.z);
+      roof.castShadow = !lowPower;
+      padGroup.add(roof);
+      for (const lx of [-2.1, 2.1]) {
+        for (const lz of [-2.1, 2.1]) {
+          const leg = new THREE.Mesh(padTentLegGeo, shSignDarkMat);
+          leg.position.set(lx, 1.6, ts.z + lz);
+          padGroup.add(leg);
+        }
+      }
+    }
+    group.add(padGroup);
+    shiradiClearZones.push({ x: padX, z: padZ, r: 28 });
+
+    // 5. Dramatic Exposed Dark Basalt Cliff Crags embedded far below steep drop-offs & central mountain ridges (strictly clear of road!)
+    const cliffRockGeo = new THREE.DodecahedronGeometry(4.8, 0);
+    const cliffRockMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x262d36 : 0x4b5358,
+      roughness: 0.94,
+      metalness: 0.04,
+      flatShading: true,
+    });
+    const rawCliffSites: Array<[number, number, number, number, number]> = [
+      [158, 286, 2.3, 2.2, 2.1],  // Deep valley cliff well south-east of Start/Finish
+      [322, -248, 2.5, 2.8, 2.3], // Steep eastern gorge cliff well below View Point 3
+      [336, -82, 2.4, 2.6, 2.2],  // Eastern canyon rim rock outcrop overlooking river gorge
+      [312, 64, 2.4, 2.5, 2.2],   // Mid-east canyon cliff crag
+      [-248, 62, 2.3, 2.4, 2.1],  // Western valley cliff well below View Point 1
+      [-42, -148, 2.4, 2.5, 2.2], // Interior forested mountain escarpment
+      [46, -82, 2.6, 2.6, 2.4],   // Exposed central mountain peak rock outcrop
+      [24, 34, 2.5, 2.4, 2.3],    // Lower central forested bluff
+    ];
+    const cliffSites = rawCliffSites.filter(([cx, cz, sx, , sz]) => {
+      const maxR = Math.max(sx, sz) * 4.8;
+      if (!isClearOfTrack(cx, cz, barrierOffset + maxR + 10.0)) return false;
+      if (
+        shiradiClearZones.some(
+          (z) => (cx - z.x) * (cx - z.x) + (cz - z.z) * (cz - z.z) < (z.r + maxR) * (z.r + maxR)
+        )
+      ) {
+        return false;
+      }
+      return true;
+    });
+    if (cliffSites.length > 0) {
+      const cliffInst = new THREE.InstancedMesh(cliffRockGeo, cliffRockMat, cliffSites.length);
+      for (let i = 0; i < cliffSites.length; i++) {
+        const [cx, cz, sx, sy, sz] = cliffSites[i];
+        const cy = sampleMeshGroundY(cx, cz);
+        dummy.position.set(cx, cy - sy * 2.0, cz);
+        dummy.rotation.set(0.15 * (i % 3), i * 1.1, -0.12 * (i % 2));
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        cliffInst.setMatrixAt(i, dummy.matrix);
+      }
+      cliffInst.instanceMatrix.needsUpdate = true;
+      cliffInst.receiveShadow = true;
+      cliffInst.computeBoundingSphere();
+      group.add(cliffInst);
+    }
+
+    disposables.push(
+      shiradiRiverTex,
+      shiradiRiverGeo,
+      shiradiRiverMat,
+      riverRockGeo,
+      riverRockMat,
+      vMistTex,
+      vMistMat,
+      shWoodMat,
+      shDeckMat,
+      shTerracottaRoofMat,
+      shThatchRoofMat,
+      shSignYellowMat,
+      shSignDarkMat,
+      shConcreteMat,
+      shTentRed,
+      shTentWhite,
+      shTentYellow,
+      shTentBlue,
+      gazeboDeckGeo,
+      gazeboPilingGeo,
+      gazeboPostGeo,
+      gazeboRoofGeo,
+      gazeboRailGeo,
+      signPoleGeo,
+      signBoardGeo,
+      signCamGeo,
+      padSlabGeo,
+      padTentRoofGeo,
+      padTentLegGeo,
+      cliffRockGeo,
+      cliffRockMat
+    );
+  }
+
   if (isRiverside) {
     // Wide sparkling turquoise river winding parallel along the outer right side of Riverside Track!
     const riverRibbonGeo = buildRibbonGeometry(
@@ -5290,37 +6828,88 @@ export function buildTrackScene(
     );
   }
 
-  // Pine forest, boulders, meadow bushes & fallen logs belong on natural/circuit tracks — NOT downtown City Streets!
+  // Pine / Broadleaf woodland forest, boulders, meadow bushes & fallen logs belong on natural/circuit tracks — NOT downtown City Streets!
   if (!isCity) {
-  const maxTrees = isStadium ? 95 : isGoKart ? 185 : isHill ? 340 : 310;
+  const maxTrees = isHill
+    ? lowPower
+      ? 520
+      : 980
+    : isOffroad
+    ? lowPower
+      ? 320
+      : 580
+    : isStadium
+    ? 95
+    : isGoKart
+    ? 185
+    : 310;
   const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, maxTrees);
   const tier1Inst = new THREE.InstancedMesh(tier1Geo, tier1Mat, maxTrees);
   const tier2Inst = new THREE.InstancedMesh(tier2Geo, tier2Mat, maxTrees);
   const tier3Inst = new THREE.InstancedMesh(tier3Geo, tier3Mat, maxTrees);
 
   let tCount = 0;
-  for (let tries = 0; tries < 1800 && tCount < maxTrees; tries++) {
-    const sampleIdx = Math.floor(rand() * samples.length);
-    const sample = samples[sampleIdx];
-    const side = rand() > 0.5 ? 1 : -1;
-    // Mix of dramatic close-in roadside forest corridor trees (like the reference!) & deep woodland trees
-    const closeBand = rand() < 0.45;
-    const dist = closeBand
-      ? barrierOffset + 6.5 + rand() * 20
-      : barrierOffset + 24 + rand() * (isGoKart ? 95 : 150);
-    const x = sample.pos.x + sample.right.x * side * dist + (rand() - 0.5) * 18;
-    const z = sample.pos.z + sample.right.z * side * dist + (rand() - 0.5) * 18;
-    if (!isClearOfTrack(x, z, barrierOffset + (isCity ? 18 : isStadium ? 22 : 5.2))) continue;
+  const maxTreeTries = isHill ? 7200 : isOffroad ? 4200 : 1800;
+  for (let tries = 0; tries < maxTreeTries && tCount < maxTrees; tries++) {
+    let sampleIdx = Math.floor(rand() * samples.length);
+    let x = 0;
+    let z = 0;
+    let dist = barrierOffset + 10;
+
+    if (isHill && rand() < 0.36) {
+      // Blanket the deep valley slopes, central mountain dome, and opposite eastern gorge mountain wall with thick jungle!
+      const band = rand();
+      if (band < 0.34) {
+        // Dense central mountain dome inside the circuit loop
+        const ang = rand() * Math.PI * 2;
+        const rad = 18 + Math.sqrt(rand()) * 165;
+        x = 14 + Math.cos(ang) * rad;
+        z = -24 + Math.sin(ang) * rad;
+      } else if (band < 0.68) {
+        // Opposite eastern mountain ridge rising steeply across the turquoise river gorge
+        z = -410 + rand() * 820;
+        x = shiradiGorgeCenterX(z) + 40 + rand() * 175;
+      } else {
+        // Western, Northern & Southern deep forested valleys surrounding the hill pass
+        const ang = rand() * Math.PI * 2;
+        const rad = 250 + rand() * 195;
+        x = 12 + Math.cos(ang) * rad;
+        z = -18 + Math.sin(ang) * rad;
+      }
+      dist = barrierOffset + 48;
+    } else {
+      const sample = samples[sampleIdx];
+      const side = rand() > 0.5 ? 1 : -1;
+      // Area 83 & Shiradi Hill pack lush broadleaf trees tightly into every roadside & infield woodland pocket!
+      const closeBand = rand() < (isOffroad || isHill ? 0.72 : 0.45);
+      dist = closeBand
+        ? barrierOffset + (isOffroad || isHill ? 4.4 : 6.5) + rand() * (isOffroad || isHill ? 20 : 20)
+        : barrierOffset + (isOffroad || isHill ? 22 : 24) + rand() * (isGoKart ? 95 : isOffroad || isHill ? 140 : 150);
+      x = sample.pos.x + sample.right.x * side * dist + (rand() - 0.5) * (isOffroad || isHill ? 14 : 18);
+      z = sample.pos.z + sample.right.z * side * dist + (rand() - 0.5) * (isOffroad || isHill ? 14 : 18);
+    }
+
+    if (!isClearOfTrack(x, z, barrierOffset + (isCity ? 18 : isStadium ? 22 : isOffroad || isHill ? 3.8 : 5.2))) continue;
+    // Keep Area 83 & Shiradi Hill viewpoints, paddock tents & clearings free of trees!
+    if (isOffroad && area83ClearZones.some((cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < cz.r * cz.r)) continue;
+    if (isHill && shiradiClearZones.some((cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < cz.r * cz.r)) continue;
+    // Keep the Shiradi Eastern Turquoise River Gorge channel completely open water!
+    if (isHill && Math.abs(x - shiradiGorgeCenterX(z)) < 35) continue;
     // Keep the Riverside river channel completely open water (no trees inside the river!)
-    if (isRiverside && side === 1 && dist < barrierOffset + 52) continue;
+    if (isRiverside && dist < barrierOffset + 52) {
+      const sp = samples[sampleIdx];
+      const latCheck = (x - sp.pos.x) * sp.right.x + (z - sp.pos.z) * sp.right.z;
+      if (latCheck > 0) continue;
+    }
     if (isInsidePond(x, z)) continue;
 
     const gy = sampleMeshGroundY(x, z);
-    const s = 0.78 + rand() * 0.62;
-    const sy = s * (0.88 + rand() * 0.36);
+    const s = isHill ? 0.85 + rand() * 0.92 : isOffroad ? 0.72 + rand() * 0.74 : 0.78 + rand() * 0.62;
+    const sy = s * (isHill ? 0.92 + rand() * 0.42 : isOffroad ? 0.86 + rand() * 0.34 : 0.88 + rand() * 0.36);
 
-    dummy.position.set(x, gy - 0.12, z);
-    dummy.rotation.set((rand() - 0.5) * 0.04, rand() * Math.PI * 2, (rand() - 0.5) * 0.04);
+    // Sink trunk base slightly deeper (-0.42m on steep Shiradi slopes) so trees NEVER float on valley hillsides!
+    dummy.position.set(x, gy - (isHill ? 0.42 : 0.14), z);
+    dummy.rotation.set((rand() - 0.5) * 0.05, rand() * Math.PI * 2, (rand() - 0.5) * 0.05);
     dummy.scale.set(s, sy, s);
     dummy.updateMatrix();
 
@@ -5330,8 +6919,8 @@ export function buildTrackScene(
     tier2Inst.setMatrixAt(tCount, treeWorldMat);
     tier3Inst.setMatrixAt(tCount, treeWorldMat);
 
-    // Every pine tree within drivable side-road range is now a movable knock-downable object!
-    if (dist < barrierOffset + 42) {
+    // Every tree within drivable side-road range is a movable knock-downable object (Area 83 & Shiradi stay safely behind barriers!)
+    if (!isOffroad && !isHill && dist < barrierOffset + 42) {
       const breakableId = registerBreakable('tree', x, gy - 0.12, z, gy + 0.08, [
         { mesh: trunkInst, instanceId: tCount, worldMatrix: treeWorldMat },
         { mesh: tier1Inst, instanceId: tCount, worldMatrix: treeWorldMat },
@@ -5347,14 +6936,32 @@ export function buildTrackScene(
       });
     }
 
-    const hueShift = (rand() - 0.5) * 0.045;
+    const hueShift = (rand() - 0.5) * (isOffroad || isHill ? 0.06 : 0.045);
     const lightShift = (rand() - 0.5) * 0.08;
-    colorTmp.setHSL(0.32 + hueShift, isNight ? 0.42 : 0.62, (isNight ? 0.18 : 0.34) + lightShift);
-    tier1Inst.setColorAt(tCount, colorTmp);
-    colorTmp.setHSL(0.30 + hueShift, isNight ? 0.45 : 0.66, (isNight ? 0.23 : 0.44) + lightShift);
-    tier2Inst.setColorAt(tCount, colorTmp);
-    colorTmp.setHSL(0.28 + hueShift, isNight ? 0.48 : 0.70, (isNight ? 0.28 : 0.52) + lightShift);
-    tier3Inst.setColorAt(tCount, colorTmp);
+    if (isHill) {
+      // Rich Western Ghats tropical rainforest canopy (deep emerald shade -> vibrant jungle green -> sunlit chartreuse tips)
+      colorTmp.setHSL(0.32 + hueShift, isNight ? 0.42 : 0.62, (isNight ? 0.12 : 0.2) + lightShift);
+      tier1Inst.setColorAt(tCount, colorTmp);
+      colorTmp.setHSL(0.28 + hueShift, isNight ? 0.44 : 0.66, (isNight ? 0.16 : 0.29) + lightShift);
+      tier2Inst.setColorAt(tCount, colorTmp);
+      colorTmp.setHSL(0.24 + hueShift, isNight ? 0.46 : 0.7, (isNight ? 0.2 : 0.4) + lightShift);
+      tier3Inst.setColorAt(tCount, colorTmp);
+    } else if (isOffroad) {
+      // Warm golden-sunlit broadleaf woodland foliage (rich olive-emerald shadows to golden-chartreuse sunlit tops)
+      colorTmp.setHSL(0.25 + hueShift, isNight ? 0.38 : 0.54, (isNight ? 0.16 : 0.27) + lightShift);
+      tier1Inst.setColorAt(tCount, colorTmp);
+      colorTmp.setHSL(0.22 + hueShift, isNight ? 0.42 : 0.58, (isNight ? 0.21 : 0.36) + lightShift);
+      tier2Inst.setColorAt(tCount, colorTmp);
+      colorTmp.setHSL(0.19 + hueShift, isNight ? 0.44 : 0.62, (isNight ? 0.25 : 0.46) + lightShift);
+      tier3Inst.setColorAt(tCount, colorTmp);
+    } else {
+      colorTmp.setHSL(0.32 + hueShift, isNight ? 0.42 : 0.62, (isNight ? 0.18 : 0.34) + lightShift);
+      tier1Inst.setColorAt(tCount, colorTmp);
+      colorTmp.setHSL(0.30 + hueShift, isNight ? 0.45 : 0.66, (isNight ? 0.23 : 0.44) + lightShift);
+      tier2Inst.setColorAt(tCount, colorTmp);
+      colorTmp.setHSL(0.28 + hueShift, isNight ? 0.48 : 0.70, (isNight ? 0.28 : 0.52) + lightShift);
+      tier3Inst.setColorAt(tCount, colorTmp);
+    }
     tCount++;
   }
 
@@ -5368,28 +6975,28 @@ export function buildTrackScene(
   }
   disposables.push(trunkGeo, trunkMat, tier1Geo, tier1Mat, tier2Geo, tier2Mat, tier3Geo, tier3Mat);
 
-  // C. Faceted Angular Grey Boulders (roadside hero boulders + pond bank rocks!)
+  // C. Faceted Angular Boulders (dark basalt rocks on Shiradi Hill; warm sandstone on Area 83; alpine grey elsewhere!)
   const rockGeo = new THREE.DodecahedronGeometry(1.5, 0);
   rockGeo.translate(0, 0.72, 0);
   const rockMat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x565c68 : 0xa5a7ad,
-    roughness: 0.88,
+    color: isNight ? 0x565c68 : isHill ? 0x5b6268 : isOffroad ? 0xa39178 : 0xa5a7ad,
+    roughness: 0.9,
     metalness: 0.04,
     flatShading: true,
   });
 
-  // D. Stylized Green Meadow Bush / Shrub Tufts (clustering near rocks, logs, fences & tree bases!)
+  // D. Stylized Green Meadow Bush / Jungle Shrub Tufts (clustering near rocks, logs, guardrails & tree bases!)
   const bushGeo = new THREE.IcosahedronGeometry(0.85, 0);
   bushGeo.translate(0, 0.45, 0);
   const bushMat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x235224 : 0x4dbe2e,
+    color: isNight ? 0x1b421f : isHill ? 0x2f7d2a : 0x4dbe2e,
     roughness: 0.84,
     metalness: 0.01,
     flatShading: true,
   });
 
-  const maxRocks = 130;
-  const maxBushes = 260;
+  const maxRocks = isHill ? 170 : 130;
+  const maxBushes = isHill ? (lowPower ? 280 : 460) : 260;
   const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, maxRocks);
   const bushInst = new THREE.InstancedMesh(bushGeo, bushMat, maxBushes);
 
@@ -5438,23 +7045,52 @@ export function buildTrackScene(
     }
   }
 
-  // Roadside & meadow faceted boulders paired with green bush tufts
+  // Roadside & meadow faceted boulders paired with green bush tufts (strict radius clearance so ZERO stones intrude onto road!)
   for (let tries = 0; tries < 700 && rCount < maxRocks; tries++) {
     const sampleIdx = Math.floor(rand() * samples.length);
     const sample = samples[sampleIdx];
     const side = rand() > 0.5 ? 1 : -1;
-    const dist = barrierOffset + 3.8 + rand() * (isGoKart ? 55 : 92);
+    const dist = barrierOffset + (isHill ? 10.5 : 3.8) + rand() * (isGoKart ? 55 : isHill ? 86 : 92);
     const x = sample.pos.x + sample.right.x * side * dist;
     const z = sample.pos.z + sample.right.z * side * dist;
-    if (!isClearOfTrack(x, z, barrierOffset + 3.2)) continue;
+    const isNearRoad = dist < barrierOffset + (isHill ? 20 : 14);
+    const sx = isHill
+      ? isNearRoad
+        ? 0.75 + rand() * 0.8
+        : 1.1 + rand() * 1.7
+      : isNearRoad
+      ? 0.9 + rand() * 1.4
+      : 1.4 + rand() * 3.0;
+    const sy = isHill
+      ? isNearRoad
+        ? 0.55 + rand() * 0.65
+        : 0.85 + rand() * 1.4
+      : isNearRoad
+      ? 0.65 + rand() * 1.05
+      : 1.0 + rand() * 2.6;
+    const sz = isHill
+      ? isNearRoad
+        ? 0.75 + rand() * 0.8
+        : 1.1 + rand() * 1.7
+      : isNearRoad
+      ? 0.9 + rand() * 1.4
+      : 1.4 + rand() * 3.0;
+    const rockRadius = Math.max(sx, sz) * 1.55;
+    if (!isClearOfTrack(x, z, barrierOffset + rockRadius + (isHill ? 6.5 : 2.8))) continue;
     if (isInsidePond(x, z)) continue;
+    if (isHill) {
+      if (Math.abs(x - shiradiGorgeCenterX(z)) < 34) continue;
+      if (
+        shiradiClearZones.some(
+          (cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < (cz.r + rockRadius) * (cz.r + rockRadius)
+        )
+      ) {
+        continue;
+      }
+    }
 
     const gy = sampleMeshGroundY(x, z);
-    const isNearRoad = dist < barrierOffset + 14;
-    const sx = isNearRoad ? 0.9 + rand() * 1.4 : 1.4 + rand() * 3.0;
-    const sy = isNearRoad ? 0.65 + rand() * 1.05 : 1.0 + rand() * 2.6;
-    const sz = isNearRoad ? 0.9 + rand() * 1.4 : 1.4 + rand() * 3.0;
-    dummy.position.set(x, gy - 0.32 * sy, z);
+    dummy.position.set(x, gy - 0.35 * sy, z);
     dummy.rotation.set(rand() * 0.25, rand() * Math.PI * 2, rand() * 0.25);
     dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
@@ -5531,11 +7167,15 @@ export function buildTrackScene(
     const sampleIdx = Math.floor(rand() * samples.length);
     const sample = samples[sampleIdx];
     const side = rand() > 0.5 ? 1 : -1;
-    const dist = barrierOffset + 5.5 + rand() * 24;
+    const dist = barrierOffset + (isHill ? 7.5 : 5.5) + rand() * 24;
     const x = sample.pos.x + sample.right.x * side * dist;
     const z = sample.pos.z + sample.right.z * side * dist;
-    if (!isClearOfTrack(x, z, barrierOffset + 4.5)) continue;
+    if (!isClearOfTrack(x, z, barrierOffset + (isHill ? 6.5 : 4.5))) continue;
     if (isInsidePond(x, z)) continue;
+    if (isHill) {
+      if (Math.abs(x - shiradiGorgeCenterX(z)) < 34) continue;
+      if (shiradiClearZones.some((cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < cz.r * cz.r)) continue;
+    }
     const s = 0.8 + rand() * 0.55;
     const logYaw = rand() * Math.PI * 2;
     const cosY = Math.cos(logYaw);
@@ -5583,7 +7223,17 @@ export function buildTrackScene(
   const mtBodyGeo = new THREE.ConeGeometry(1, 1, 6);
   mtBodyGeo.translate(0, 0.5, 0);
   const mtBodyMat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x1e2c45 : isEvening ? 0x7b6c88 : 0x7aa0c6,
+    color: isHill
+      ? isNight
+        ? 0x10281c
+        : isEvening
+        ? 0x2c4a34
+        : 0x265434
+      : isNight
+      ? 0x1e2c45
+      : isEvening
+      ? 0x7b6c88
+      : 0x7aa0c6,
     roughness: 0.94,
     metalness: 0.02,
     flatShading: true,
@@ -5592,24 +7242,34 @@ export function buildTrackScene(
   const mtSnowGeo = new THREE.ConeGeometry(0.42, 0.42, 6);
   mtSnowGeo.translate(0, 0.8, 0);
   const mtSnowMat = new THREE.MeshStandardMaterial({
-    color: isNight ? 0x8da4c8 : isEvening ? 0xffdfc4 : 0xf4f9ff,
-    roughness: 0.72,
+    color: isHill
+      ? isNight
+        ? 0x193824
+        : isEvening
+        ? 0x3b633c
+        : 0x3a7342
+      : isNight
+      ? 0x8da4c8
+      : isEvening
+      ? 0xffdfc4
+      : 0xf4f9ff,
+    roughness: isHill ? 0.92 : 0.72,
     metalness: 0.02,
     flatShading: true,
   });
 
-  const peakCount = 30;
+  const peakCount = isHill ? 38 : 30;
   const mtBodyInst = new THREE.InstancedMesh(mtBodyGeo, mtBodyMat, peakCount);
   const mtSnowInst = new THREE.InstancedMesh(mtSnowGeo, mtSnowMat, peakCount);
   for (let i = 0; i < peakCount; i++) {
     const angle = (i / peakCount) * Math.PI * 2 + (rand() - 0.5) * 0.14;
-    const radius = 520 + rand() * 190;
+    const radius = isHill ? 540 + rand() * 200 : 520 + rand() * 190;
     const mx = centerX + Math.cos(angle) * radius;
     const mz = centerZ + Math.sin(angle) * radius;
-    const mWidth = 95 + rand() * 85;
-    const mHeight = 95 + rand() * 115;
+    const mWidth = isHill ? 125 + rand() * 100 : 95 + rand() * 85;
+    const mHeight = isHill ? 125 + rand() * 135 : 95 + rand() * 115;
 
-    const mtBaseY = Math.min(-12, sampleMeshGroundY(mx, mz) - 10);
+    const mtBaseY = Math.min(-18, sampleMeshGroundY(mx, mz) - 12);
     dummy.position.set(mx, mtBaseY, mz);
     dummy.rotation.set(0, rand() * Math.PI, 0);
     dummy.scale.set(mWidth, mHeight, mWidth * (0.85 + rand() * 0.3));
@@ -5665,8 +7325,9 @@ export function buildTrackScene(
   disposables.push(cloudPuffGeo, cloudMat);
 
   // 12. High-Visibility Motorsport Corner Diversion Chevron Boards (<<< / >>>) & Overhead Drift Zone Arches
-  const chevLeftTex = createCornerChevronTexture(maxAniso, -1);
-  const chevRightTex = createCornerChevronTexture(maxAniso, 1);
+  const chevVariant = isOffroad ? 'area83' : 'default';
+  const chevLeftTex = createCornerChevronTexture(maxAniso, -1, chevVariant);
+  const chevRightTex = createCornerChevronTexture(maxAniso, 1, chevVariant);
   // Deeply anchored post extending 1.6m below track datum so chevrons never float above embankments
   const chevPostGeo = new THREE.BoxGeometry(0.18, 3.9, 0.18);
   const chevBoardGeo = new THREE.BoxGeometry(3.2, 1.55, 0.22);
@@ -6021,8 +7682,8 @@ export function buildTrackScene(
         );
       }
     }
-  } else {
-    // Non-City Tracks (Racing, Stadium, Hill, Off-Road, Riverside, Go-Kart):
+  } else if (!isOffroad && !isHill) {
+    // Non-City Tracks (Racing, Stadium, Riverside, Go-Kart — skipped on Area 83 dirt & Shiradi Ghat forest!):
     // Decorate empty roadside verges, spectator promenades, overlooks & paddock borders with benches & flower pots!
     const step = isStadium || isGoKart ? 11 : 13;
     for (let i = 10; i < samples.length - 10; i += step) {
@@ -6215,6 +7876,240 @@ export function buildTrackScene(
     }
   }
 
+  // =========================================================================
+  // RAIN-ACTIVATED WATER POTHOLES & PUDDLES (Visible only during rain!)
+  // =========================================================================
+  const createPotholeTextures = () => {
+    const rimCanvas = document.createElement('canvas');
+    rimCanvas.width = 128;
+    rimCanvas.height = 128;
+    const rCtx = rimCanvas.getContext('2d');
+    if (rCtx) {
+      rCtx.clearRect(0, 0, 128, 128);
+      rCtx.save();
+      rCtx.translate(64, 64);
+      rCtx.beginPath();
+      const steps = 40;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const rad =
+          50 +
+          Math.sin(a * 3 + 0.4) * 5.2 +
+          Math.cos(a * 5 - 0.8) * 3.6 +
+          Math.sin(a * 7 + 1.1) * 1.9;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) rCtx.moveTo(px, py);
+        else rCtx.lineTo(px, py);
+      }
+      rCtx.closePath();
+      const rimGrad = rCtx.createRadialGradient(0, 0, 18, 0, 0, 58);
+      if (isOffroad) {
+        rimGrad.addColorStop(0, 'rgba(38, 22, 12, 0.92)');
+        rimGrad.addColorStop(0.72, 'rgba(54, 33, 18, 0.84)');
+        rimGrad.addColorStop(0.92, 'rgba(72, 46, 26, 0.45)');
+        rimGrad.addColorStop(1, 'rgba(72, 46, 26, 0)');
+      } else {
+        rimGrad.addColorStop(0, 'rgba(15, 22, 32, 0.88)');
+        rimGrad.addColorStop(0.72, 'rgba(22, 32, 44, 0.78)');
+        rimGrad.addColorStop(0.92, 'rgba(34, 46, 62, 0.38)');
+        rimGrad.addColorStop(1, 'rgba(34, 46, 62, 0)');
+      }
+      rCtx.fillStyle = rimGrad;
+      rCtx.fill();
+      rCtx.restore();
+    }
+
+    const waterCanvas = document.createElement('canvas');
+    waterCanvas.width = 128;
+    waterCanvas.height = 128;
+    const wCtx = waterCanvas.getContext('2d');
+    if (wCtx) {
+      wCtx.clearRect(0, 0, 128, 128);
+      wCtx.save();
+      wCtx.translate(64, 64);
+      wCtx.beginPath();
+      const steps = 40;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const rad =
+          44 +
+          Math.sin(a * 3 + 0.4) * 4.5 +
+          Math.cos(a * 5 - 0.8) * 3.1 +
+          Math.sin(a * 7 + 1.1) * 1.5;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) wCtx.moveTo(px, py);
+        else wCtx.lineTo(px, py);
+      }
+      wCtx.closePath();
+      const wGrad = wCtx.createRadialGradient(-8, -10, 4, 0, 0, 52);
+      if (isOffroad) {
+        wGrad.addColorStop(0, 'rgba(148, 178, 198, 0.88)');
+        wGrad.addColorStop(0.45, 'rgba(98, 126, 146, 0.84)');
+        wGrad.addColorStop(0.82, 'rgba(66, 78, 86, 0.78)');
+        wGrad.addColorStop(1, 'rgba(54, 62, 68, 0)');
+      } else {
+        wGrad.addColorStop(0, 'rgba(176, 212, 240, 0.88)');
+        wGrad.addColorStop(0.45, 'rgba(116, 158, 194, 0.84)');
+        wGrad.addColorStop(0.82, 'rgba(68, 98, 128, 0.78)');
+        wGrad.addColorStop(1, 'rgba(50, 74, 98, 0)');
+      }
+      wCtx.fillStyle = wGrad;
+      wCtx.fill();
+
+      // Crisp concentric raindrop ripple rings inside the puddle
+      wCtx.strokeStyle = 'rgba(226, 242, 255, 0.42)';
+      wCtx.lineWidth = 1.4;
+      const ripples = [
+        { x: -12, y: -6, r: 9 },
+        { x: -12, y: -6, r: 15 },
+        { x: 14, y: 10, r: 7 },
+        { x: 14, y: 10, r: 13 },
+        { x: 4, y: -15, r: 6 },
+      ];
+      for (const rp of ripples) {
+        wCtx.beginPath();
+        wCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        wCtx.stroke();
+      }
+      wCtx.restore();
+    }
+
+    const rimTex = new THREE.CanvasTexture(rimCanvas);
+    rimTex.colorSpace = THREE.SRGBColorSpace;
+    const waterTex = new THREE.CanvasTexture(waterCanvas);
+    waterTex.colorSpace = THREE.SRGBColorSpace;
+    return { rimTex, waterTex };
+  };
+
+  const waterPotholes: TrackWaterPothole[] = [];
+  const targetPotholeCount = isGoKart ? 12 : 16;
+  const usableStart = 24;
+  const usableEnd = samples.length - 44;
+  const potholeSpacing = Math.max(18, Math.floor((usableEnd - usableStart) / targetPotholeCount));
+  const latPattern = [-0.42, 0.36, -0.14, 0.48, -0.5, 0.18, -0.34, 0.44];
+
+  for (let slot = 0; slot < targetPotholeCount; slot++) {
+    let idx = usableStart + Math.floor((slot + 0.45) * potholeSpacing);
+    if (idx >= usableEnd) break;
+
+    // Shift slightly if landing on a sculpted ramp
+    let onAnyRamp = ramps.some((r) => idx >= r.startIdx - 6 && idx <= r.endIdx + 6);
+    if (onAnyRamp) {
+      idx = Math.min(usableEnd - 4, idx + 14);
+      onAnyRamp = ramps.some((r) => idx >= r.startIdx - 6 && idx <= r.endIdx + 6);
+    }
+    if (onAnyRamp) continue;
+
+    const s = samples[idx];
+    const cityTight = isCity ? getCityStreetTightness(idx, samples.length) : 0;
+    const localHalfRoad = halfRoad - cityTight * 2.85;
+    let latOffset = latPattern[slot % latPattern.length] * (localHalfRoad - 1.7);
+
+    // If inside a split diversion, bias cleanly into an open lane away from the center island
+    const div = diversions.find((d) => idx >= d.startIdx - 8 && idx <= d.endIdx + 8);
+    if (div) {
+      const side = slot % 2 === 0 ? -1 : 1;
+      latOffset = div.centerOffset + side * (div.islandHalfWidth + 3.2);
+    }
+
+    const sizeScale = isGoKart ? 0.78 : isOffroad ? 1.12 : 1.0;
+    const rx = (1.65 + ((slot * 37) % 10) * 0.095) * sizeScale;
+    const rz = (2.45 + ((slot * 53) % 10) * 0.17) * sizeScale;
+    const px = s.pos.x + s.right.x * latOffset;
+    const pz = s.pos.z + s.right.z * latOffset;
+    const roadYaw = Math.atan2(s.tangent.x, s.tangent.z);
+
+    waterPotholes.push({
+      x: px,
+      y: s.pos.y + 0.098,
+      z: pz,
+      rx,
+      rz,
+      cosYaw: Math.cos(roadYaw),
+      sinYaw: Math.sin(roadYaw),
+      sampleIdx: idx,
+    });
+  }
+
+  const { rimTex: potholeRimTex, waterTex: potholeWaterTex } = createPotholeTextures();
+  const potholePlaneGeo = new THREE.PlaneGeometry(2, 2);
+  potholePlaneGeo.rotateX(-Math.PI / 2);
+
+  const potholeRimMat = new THREE.MeshStandardMaterial({
+    map: potholeRimTex,
+    transparent: true,
+    opacity: 0,
+    roughness: 0.78,
+    metalness: 0.04,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
+
+  const potholeWaterMat = new THREE.MeshStandardMaterial({
+    map: potholeWaterTex,
+    transparent: true,
+    opacity: 0,
+    roughness: 0.07,
+    metalness: 0.34,
+    envMapIntensity: 1.35,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+
+  const potholeGroup = new THREE.Group();
+  potholeGroup.name = 'RainWaterPotholes';
+  potholeGroup.visible = false;
+
+  if (waterPotholes.length > 0) {
+    const potholeRimInst = new THREE.InstancedMesh(potholePlaneGeo, potholeRimMat, waterPotholes.length);
+    const potholeWaterInst = new THREE.InstancedMesh(potholePlaneGeo, potholeWaterMat, waterPotholes.length);
+    potholeRimInst.receiveShadow = true;
+    potholeWaterInst.receiveShadow = true;
+
+    const pDummy = new THREE.Object3D();
+    for (let i = 0; i < waterPotholes.length; i++) {
+      const p = waterPotholes[i];
+      const prevS = samples[(p.sampleIdx - 2 + samples.length) % samples.length];
+      const nextS = samples[(p.sampleIdx + 2) % samples.length];
+      const spanXZ = Math.max(0.5, Math.hypot(nextS.pos.x - prevS.pos.x, nextS.pos.z - prevS.pos.z));
+      const slopePitch = -Math.atan(THREE.MathUtils.clamp((nextS.pos.y - prevS.pos.y) / spanXZ, -0.35, 0.35));
+      const yaw = Math.atan2(p.sinYaw, p.cosYaw);
+
+      pDummy.rotation.order = 'YXZ';
+      pDummy.position.set(p.x, p.y - 0.005, p.z);
+      pDummy.rotation.set(slopePitch, yaw, 0);
+      pDummy.scale.set(p.rx * 1.12, 1, p.rz * 1.12);
+      pDummy.updateMatrix();
+      potholeRimInst.setMatrixAt(i, pDummy.matrix);
+
+      pDummy.position.set(p.x, p.y + 0.004, p.z);
+      pDummy.scale.set(p.rx, 1, p.rz);
+      pDummy.updateMatrix();
+      potholeWaterInst.setMatrixAt(i, pDummy.matrix);
+    }
+    potholeRimInst.instanceMatrix.needsUpdate = true;
+    potholeWaterInst.instanceMatrix.needsUpdate = true;
+    potholeRimInst.computeBoundingSphere();
+    potholeWaterInst.computeBoundingSphere();
+    potholeGroup.add(potholeRimInst, potholeWaterInst);
+  }
+  group.add(potholeGroup);
+
+  const setRainPuddlesWeight = (rainWeight: number) => {
+    const w = THREE.MathUtils.clamp(rainWeight, 0, 1);
+    potholeGroup.visible = w > 0.03;
+    if (potholeGroup.visible) {
+      potholeRimMat.opacity = w * (isOffroad ? 0.88 : 0.74);
+      potholeWaterMat.opacity = w * 0.88;
+    }
+  };
+
   disposables.push(
     chevLeftTex,
     chevRightTex,
@@ -6240,7 +8135,12 @@ export function buildTrackScene(
     decoLeafGeo,
     decoLeafMat,
     decoBloomGeo,
-    decoBloomMat
+    decoBloomMat,
+    potholeRimTex,
+    potholeWaterTex,
+    potholePlaneGeo,
+    potholeRimMat,
+    potholeWaterMat
   );
 
   return {
@@ -6251,6 +8151,8 @@ export function buildTrackScene(
     samples,
     ramps,
     diversions,
+    waterPotholes,
+    setRainPuddlesWeight,
     poleColliders,
     boxColliders,
     breakables,

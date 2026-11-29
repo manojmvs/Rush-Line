@@ -182,34 +182,83 @@ export function TrackCardArt({
   if (trackId === 'offroad-track') {
     return (
       <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Bright alpine sky */}
-        <rect width="120" height="68" fill="#46ADF5" />
-        {/* Clouds */}
-        <ellipse cx="34" cy="12" rx="14" ry="4.5" fill="#FFFFFF" opacity="0.92" />
-        <ellipse cx="90" cy="10" rx="12" ry="4" fill="#FFFFFF" opacity="0.88" />
-        {/* Distant snow mountains */}
-        <polygon points="36,34 62,11 88,34" fill="#7CA3CB" />
-        <polygon points="55,17 62,11 69,17 62,20" fill="#F8FAFC" />
-        <polygon points="74,34 98,16 122,34" fill="#6B92BA" />
-        {/* Lush green alpine meadow */}
-        <rect x="0" y="32" width="120" height="36" fill="#54B431" />
-        {/* Winding sandy-tan rally dirt road */}
-        <path d="M22,68 Q56,50 58,42 Q60,36 74,32 L82,32 Q74,40 76,48 Q78,56 64,68 Z" fill="#D4B589" />
-        <path d="M34,68 Q62,52 64,43 Q66,37 76,32" stroke="#8C6B49" strokeWidth="2.5" fill="none" />
-        {/* Sparkling pond on right */}
-        <ellipse cx="105" cy="54" rx="17" ry="8" fill="#2CB2E8" />
-        {/* Layered pine trees */}
-        <g>
-          <rect x="12" y="34" width="4" height="16" fill="#854B22" />
-          <polygon points="14,10 2,34 26,34" fill="#2F8E27" />
-          <polygon points="14,4 5,22 23,22" fill="#5CC631" />
-          <rect x="96" y="30" width="3.5" height="12" fill="#854B22" />
-          <polygon points="98,11 88,31 108,31" fill="#3C9E2B" />
-          <polygon points="98,6 91,20 105,20" fill="#6BD036" />
-        </g>
-        {/* Red & white bollard */}
-        <rect x="33" y="45" width="3" height="9" fill="#FFFFFF" />
-        <rect x="33" y="48" width="3" height="3" fill="#E12D2D" />
+        {/* Sunlit woodland hillside backdrop */}
+        <rect width="120" height="68" fill="#4C6B28" />
+        {/* Warm golden sun glow top-left */}
+        <circle cx="14" cy="8" r="24" fill="#FDE68A" opacity="0.22" />
+        {/* Rolling forest canopy clusters */}
+        <circle cx="12" cy="18" r="14" fill="#3B5C1E" />
+        <circle cx="26" cy="12" r="11" fill="#6D8E2B" />
+        <circle cx="62" cy="14" r="13" fill="#466A22" />
+        <circle cx="96" cy="16" r="15" fill="#36541B" />
+        <circle cx="108" cy="24" r="12" fill="#73942C" />
+        <circle cx="16" cy="48" r="11" fill="#3B5C1E" />
+        <circle cx="106" cy="54" r="12" fill="#466A22" />
+        {/* Area 83 winding reddish-ochre dirt S-curves & hairpins */}
+        <path
+          d="M24,62 C12,56 14,42 32,38 C50,34 46,24 30,22 C18,20 22,8 42,10 C62,12 72,30 88,30 C104,30 100,14 82,14"
+          stroke="#C88752"
+          strokeWidth="11"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M24,62 L92,62 C108,62 110,44 96,36"
+          stroke="#C88752"
+          strokeWidth="11"
+          strokeLinecap="round"
+          fill="none"
+        />
+        {/* Alternating Red & White tire barrier edges */}
+        <path
+          d="M24,62 C12,56 14,42 32,38 C50,34 46,24 30,22 C18,20 22,8 42,10 C62,12 72,30 88,30"
+          stroke="#DC2626"
+          strokeWidth="13.5"
+          strokeDasharray="4 4"
+          fill="none"
+          opacity="0.88"
+        />
+        <path
+          d="M24,62 C12,56 14,42 32,38 C50,34 46,24 30,22 C18,20 22,8 42,10 C62,12 72,30 88,30"
+          stroke="#F8FAFC"
+          strokeWidth="13.5"
+          strokeDasharray="4 4"
+          strokeDashoffset="4"
+          fill="none"
+          opacity="0.88"
+        />
+        {/* Inner ochre packed dirt surface over barrier stroke */}
+        <path
+          d="M24,62 C12,56 14,42 32,38 C50,34 46,24 30,22 C18,20 22,8 42,10 C62,12 72,30 88,30 C104,30 100,14 82,14"
+          stroke="#C88752"
+          strokeWidth="9.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M24,62 L92,62 C108,62 110,44 96,36"
+          stroke="#C88752"
+          strokeWidth="9.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        {/* Dark tire rut centerline */}
+        <path
+          d="M24,62 L92,62 C108,62 110,44 96,36"
+          stroke="#8C542B"
+          strokeWidth="2.2"
+          fill="none"
+          opacity="0.65"
+        />
+        {/* Mid-infield sunlit broadleaf trees */}
+        <circle cx="58" cy="44" r="9" fill="#5D8226" />
+        <circle cx="64" cy="40" r="6" fill="#89A832" />
+        {/* Iconic black & red START / FINISH rally arch */}
+        <rect x="44" y="49" width="28" height="6" rx="1.5" fill="#111827" />
+        <rect x="44" y="49" width="28" height="1.4" fill="#DC2626" />
+        <rect x="44" y="54" width="3.5" height="10" fill="#111827" />
+        <rect x="68.5" y="54" width="3.5" height="10" fill="#111827" />
+        <rect x="49" y="51.3" width="18" height="1.8" fill="#F8FAFC" opacity="0.9" />
       </svg>
     );
   }
@@ -217,26 +266,69 @@ export function TrackCardArt({
   if (trackId === 'hill-track') {
     return (
       <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Crisp high-altitude sky */}
-        <rect width="120" height="68" fill="#3B9AE8" />
-        <ellipse cx="26" cy="11" rx="14" ry="4" fill="#FFFFFF" opacity="0.9" />
-        {/* Tall jagged snowy alpine peaks */}
-        <polygon points="4,40 36,6 68,40" fill="#648BB5" />
-        <polygon points="27,15 36,6 45,15 36,19" fill="#F8FAFC" />
-        <polygon points="52,40 88,4 122,40" fill="#5278A2" />
-        <polygon points="78,14 88,4 98,14 88,18" fill="#FFFFFF" />
-        {/* Steep sloped mountain hillside */}
-        <polygon points="0,30 120,20 120,68 0,68" fill="#3E9630" />
-        <polygon points="0,42 74,28 120,38 120,68 0,68" fill="#4BA834" />
-        {/* Dramatic ascending switchback mountain tarmac */}
-        <path d="M10,68 Q46,56 76,46 Q94,40 62,32 Q42,27 72,22 L84,22 Q64,27 78,32 Q112,41 86,52 Q58,61 36,68 Z" fill="#2E3644" />
-        <path d="M22,68 Q52,58 78,48 Q98,40 66,32 Q50,28 76,22" stroke="#F8FAFC" strokeWidth="1.5" strokeDasharray="4 4" fill="none" opacity="0.75" />
-        {/* Alpine pine trees & rock cliffs */}
-        <polygon points="16,24 6,46 26,46" fill="#237624" />
-        <polygon points="16,18 9,33 23,33" fill="#4DB830" />
-        <polygon points="104,22 94,44 114,44" fill="#237624" />
-        <polygon points="104,16 97,31 111,31" fill="#55C234" />
-        <polygon points="88,52 98,46 112,56 90,62" fill="#8D98A5" />
+        {/* Deep lush Western Ghats forest backdrop */}
+        <rect width="120" height="68" fill="#184220" />
+        {/* Deep Eastern Turquoise River Gorge winding down the right valley */}
+        <path
+          d="M112,0 C104,12 114,22 104,34 C94,46 106,56 88,68"
+          stroke="#1E8BB0"
+          strokeWidth="12"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path
+          d="M112,0 C104,12 114,22 104,34 C94,46 106,56 88,68"
+          stroke="#7DD3FC"
+          strokeWidth="2.4"
+          strokeDasharray="5 5"
+          fill="none"
+          opacity="0.72"
+        />
+        {/* Dense layered tropical forest canopy puffs */}
+        <circle cx="14" cy="14" r="14" fill="#215B26" />
+        <circle cx="48" cy="10" r="13" fill="#2A6D29" />
+        <circle cx="78" cy="12" r="12" fill="#215B26" />
+        <circle cx="56" cy="36" r="16" fill="#266427" />
+        <circle cx="62" cy="32" r="11" fill="#3B872C" />
+        <circle cx="10" cy="48" r="14" fill="#1D5023" />
+        {/* Shiradi Hill Circuit Switchback Ribbon — Yellow guardrail outer edge + Red/White kerbs + Charcoal asphalt */}
+        <path
+          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          stroke="#FACC15"
+          strokeWidth="9.5"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <path
+          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          stroke="#DC2626"
+          strokeWidth="7.8"
+          strokeDasharray="3 3"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <path
+          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          stroke="#334155"
+          strokeWidth="5.6"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <path
+          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          stroke="#F8FAFC"
+          strokeWidth="0.9"
+          strokeDasharray="3 3"
+          fill="none"
+          opacity="0.75"
+        />
+        {/* Crimson & Checkered START / FINISH Gantry */}
+        <rect x="42" y="51" width="22" height="5" rx="1" fill="#7F1D1D" stroke="#0F172A" strokeWidth="1" />
+        <rect x="42" y="55" width="2.6" height="7" fill="#0F172A" />
+        <rect x="61.4" y="55" width="2.6" height="7" fill="#0F172A" />
+        {/* Soft valley mist wisps */}
+        <ellipse cx="96" cy="54" rx="14" ry="4" fill="#F1F5F9" opacity="0.32" />
+        <ellipse cx="14" cy="60" rx="12" ry="3.5" fill="#F1F5F9" opacity="0.28" />
       </svg>
     );
   }

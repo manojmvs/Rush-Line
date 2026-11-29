@@ -57,6 +57,9 @@ export interface PhysicsCar {
   airTime: number;
   onRamp: boolean;
   lastRampSlope: number;
+  lastRampStartIdx: number;
+  jumpedFromRamp: boolean;
+  outOfTrackRespawnTimer: number;
   lastJumpBonus: number;
   jumpBonusTimer: number;
   nitroEnergy: number; // 0..100
@@ -196,6 +199,9 @@ export function createPhysicsCar(
     airTime: 0,
     onRamp: false,
     lastRampSlope: 0,
+    lastRampStartIdx: -1,
+    jumpedFromRamp: false,
+    outOfTrackRespawnTimer: 0,
     lastJumpBonus: 0,
     jumpBonusTimer: 0,
     nitroEnergy: 100,
@@ -461,7 +467,14 @@ export function stepCarPhysics(
     surfaceDrag = 0.028;
     surfaceSpeedFactor = trackId === 'offroad-track' || trackId === 'riverside-track' ? 0.84 : 0.76;
     surfaceBrakeDrag = trackId === 'offroad-track' || trackId === 'riverside-track' ? 2.2 : 3.8;
-  } else if (trackId === 'offroad-track' || trackId === 'riverside-track') {
+  } else if (trackId === 'offroad-track') {
+    // Area 83 packed dirt verge right up to the 3D red/white tire barriers
+    car.surface = 'offtrack';
+    surfaceGrip = 0.78;
+    surfaceDrag = 0.038;
+    surfaceSpeedFactor = 0.76;
+    surfaceBrakeDrag = 3.4;
+  } else if (trackId === 'riverside-track') {
     // Open side road & grassy shoulder — drivable between wooden fences, trees, poles, boulders & logs!
     car.surface = 'offtrack';
     surfaceGrip = 0.72;
@@ -820,11 +833,12 @@ export function stepCarPhysics(
   //     counter-steer to widen/recover, release steer to snap straight!)
   // =========================================================================
   const isDirtTrack = trackId === 'offroad-track';
+  const isHillTrack = trackId === 'hill-track';
   const trackDriftEase = isDirtTrack
     ? 1.24
-    : trackId === 'gokart-track'
+    : trackId === 'gokart-track' || isHillTrack
     ? 1.18
-    : trackId === 'city-track' || trackId === 'hill-track'
+    : trackId === 'city-track'
     ? 1.12
     : 1.05;
 
@@ -834,11 +848,19 @@ export function stepCarPhysics(
     car.steerHoldTime = Math.max(0, car.steerHoldTime - dt * 4.2);
   }
 
-  // Crisp, progressive speed-sensitive steering: nimble in hairpins, steady at high speed
-  const speedSteerScale = 1 / (1 + absSpeed * 0.044 + absSpeed * absSpeed * 0.00056);
-  const targetSteer = -input.steer * spec.maxSteerRad * speedSteerScale;
+  // Crisp, progressive speed-sensitive steering: extra-sensitive & rapid turn-in on hill switchbacks!
+  const speedSteerScale = isHillTrack
+    ? 1 / (1 + absSpeed * 0.026 + absSpeed * absSpeed * 0.00028)
+    : 1 / (1 + absSpeed * 0.044 + absSpeed * absSpeed * 0.00056);
+  const hillSteerGain = isHillTrack ? 1.32 : 1.0;
+  const targetSteer = -input.steer * spec.maxSteerRad * hillSteerGain * speedSteerScale;
   const highSpeedFactor = THREE.MathUtils.clamp(absSpeed / 52, 0, 1);
-  const steerLambda = absSteerIn > 0.01 ? THREE.MathUtils.lerp(10.5, 6.4, highSpeedFactor) : 16.0;
+  const steerLambda =
+    absSteerIn > 0.01
+      ? THREE.MathUtils.lerp(isHillTrack ? 17.5 : 10.5, isHillTrack ? 11.8 : 6.4, highSpeedFactor)
+      : isHillTrack
+      ? 22.0
+      : 16.0;
   car.steerAngle = THREE.MathUtils.damp(car.steerAngle, targetSteer, steerLambda, dt);
   if (absSteerIn < 0.01 && Math.abs(car.steerAngle) < 0.0008) {
     car.steerAngle = 0;
@@ -940,17 +962,23 @@ export function stepCarPhysics(
     ? THREE.MathUtils.clamp(currentSlipAngle * (isCounterSteering ? 1.65 : 0.95), -0.85, 0.85)
     : 0;
 
-  const maxYawCap = THREE.MathUtils.lerp(1.62, 1.84, car.driftState);
-  const maxYawForSpeed = Math.min(maxYawCap, (40 * totalGrip) / Math.max(9.5, absSpeed));
+  const maxYawCap = isHillTrack
+    ? THREE.MathUtils.lerp(2.15, 2.42, car.driftState)
+    : THREE.MathUtils.lerp(1.62, 1.84, car.driftState);
+  const maxYawForSpeed = Math.min(
+    maxYawCap,
+    ((isHillTrack ? 52 : 40) * totalGrip) / Math.max(isHillTrack ? 9.0 : 9.5, absSpeed)
+  );
   const rawYaw = (kinematicYaw + driftOversteer + slipSelfAlign) * (0.82 + 0.18 * surfaceGrip);
   const targetYawRate = THREE.MathUtils.clamp(rawYaw, -maxYawForSpeed, maxYawForSpeed);
-  const yawResponse = car.airborne
+  const baseYawResponse = car.airborne
     ? 2.4
     : isCounterSteering
     ? 11.5
     : isBrakeDrifting
     ? 8.5
     : THREE.MathUtils.lerp(THREE.MathUtils.lerp(10.5, 7.8, highSpeedFactor), 7.6, car.driftState);
+  const yawResponse = !car.airborne && isHillTrack ? baseYawResponse * 1.35 : baseYawResponse;
   car.yawRate = THREE.MathUtils.damp(car.yawRate, targetYawRate, yawResponse, dt);
   if (absSteerIn < 0.01 && Math.abs(vLateral) < 0.25 && Math.abs(car.yawRate) < 0.002) {
     car.yawRate = 0;
@@ -976,7 +1004,8 @@ export function stepCarPhysics(
   // Anti-overshoot Pacejka lateral tire grip (strong progressive bite keeps the drift tight & controllable!)
   const slipRatio = vLateral / Math.max(7, absSpeed);
   const pacejka = Math.sin(1.4 * Math.atan(4.2 * slipRatio));
-  const maxLatAccel = THREE.MathUtils.lerp(23.5, 14.8, car.driftState) * effectiveLatGrip;
+  const maxLatAccel =
+    THREE.MathUtils.lerp(23.5, 14.8, car.driftState) * effectiveLatGrip * (isHillTrack ? 1.16 : 1.0);
   const latDelta = -pacejka * maxLatAccel * dt;
   if (Math.abs(latDelta) >= Math.abs(vLateral)) {
     vLateral = 0;
@@ -1067,12 +1096,12 @@ export function stepCarPhysics(
   const postBarrierOffset = barrierOffset - postCityTight * 5.85 + postDivInfo.extraOuter * 0.72;
   // Side roads are freely drivable!
   // - City Track: cars can enter the Italian travertine side road/sidewalk; buildings, poles, trees & Vespas block!
-  // - Off-Road & Riverside: cars can enter the side road & meadow gaps; wooden fences, trees, poles, rocks & logs block!
-  // - Closed Circuits (Racing / Hill / Stadium / Go-Kart): cars can run onto the shoulder up to the visible Armco/tire barrier!
+  // - Riverside: cars can enter the side road & meadow gaps; wooden fences, trees, poles, rocks & logs block!
+  // - Closed Circuits (Area 83 Off-Road / Racing / Hill / Stadium / Go-Kart): cars stay bounded by visible tire/Armco barriers!
   const maxLat =
     trackId === 'city-track'
       ? postBarrierOffset + 14.0
-      : trackId === 'offroad-track' || trackId === 'riverside-track'
+      : trackId === 'riverside-track'
       ? postBarrierOffset + 24.0
       : postBarrierOffset - 1.02;
 
@@ -1088,10 +1117,10 @@ export function stepCarPhysics(
     const tanVel = car.vx * s.tangent.x + car.vz * s.tangent.z;
     const preSpeed = Math.hypot(car.vx, car.vz);
     const slideDir = tanVel >= -0.6 ? 1 : -1;
-    const isGoKartTyreWall = trackId === 'gokart-track';
+    const isTyreWall = trackId === 'gokart-track';
 
     // Go-Kart Track: realistic reactive tyre-stack movement on impact OR high-speed grazing!
-    if (isGoKartTyreWall && (intoWallVel > 0.22 || preSpeed > 4.2)) {
+    if (isTyreWall && (intoWallVel > 0.22 || preSpeed > 4.2)) {
       const directHit = Math.max(0, intoWallVel) / 13.5;
       const grazeHit = preSpeed > 4.2 ? Math.min(0.42, (preSpeed - 3.5) / 34) : 0;
       const tyreHitStrength = Math.min(1, 0.14 + Math.max(directHit, grazeHit));
@@ -1118,13 +1147,13 @@ export function stepCarPhysics(
         car.pitch = THREE.MathUtils.clamp(car.pitch - hitStrength * 0.045, -0.07, 0.07);
       }
 
-      // Noticeable solid collision speed scrub + crisp lateral rebound (rubbery cushion feel on Go-Kart tyres!)
-      const impactScrub = isGoKartTyreWall
+      // Noticeable solid collision speed scrub + crisp lateral rebound (rubbery cushion feel on tyre barriers!)
+      const impactScrub = isTyreWall
         ? 1 - THREE.MathUtils.clamp(intoWallVel / 34, 0.04, 0.26)
         : 1 - THREE.MathUtils.clamp(intoWallVel / 28, 0.05, 0.34);
-      const railDrag = Math.exp((isGoKartTyreWall ? -0.95 : -1.15) * dt);
+      const railDrag = Math.exp((isTyreWall ? -0.95 : -1.15) * dt);
       const redirectedSpeed = Math.max(Math.abs(tanVel) * impactScrub, preSpeed * 0.62) * railDrag;
-      const bounceOutVel = isGoKartTyreWall
+      const bounceOutVel = isTyreWall
         ? Math.min(8.2, intoWallVel * 0.44 + 1.25)
         : Math.min(7.2, intoWallVel * 0.36 + 0.95);
 
@@ -1339,7 +1368,18 @@ export function stepCarPhysics(
   }
 
   // B. Outer track barrier / world safety boundary collision
-  if (Math.abs(updatedClosest.lateral) > maxLat) {
+  //    Allow cars that launched airborne off a ramp to fly cleanly out over the ramp/barrier edge
+  //    (they are then respawned right back onto that ramp to continue the race!).
+  const flyingOutFromRamp =
+    car.jumpedFromRamp && (car.airborne || Math.abs(updatedClosest.lateral) > maxLat + 0.35);
+  if (flyingOutFromRamp) {
+    const farWorldLimit = maxLat + 26;
+    if (Math.abs(updatedClosest.lateral) > farWorldLimit) {
+      const s = samples[updatedClosest.index];
+      const sign = Math.sign(updatedClosest.lateral);
+      applySolidBorderCollision(s, -sign, Math.abs(updatedClosest.lateral) - farWorldLimit);
+    }
+  } else if (Math.abs(updatedClosest.lateral) > maxLat) {
     const s = samples[updatedClosest.index];
     const sign = Math.sign(updatedClosest.lateral);
     applySolidBorderCollision(s, -sign, Math.abs(updatedClosest.lateral) - maxLat);
@@ -1416,7 +1456,15 @@ export function stepCarPhysics(
           kerbWidth,
           barrierOffset
         )
-      : { onRamp: false, onLaunchFace: false, extraY: 0, slopeY: 0, progress: 0, crestU: 0.72 };
+        : {
+          onRamp: false,
+          onLaunchFace: false,
+          extraY: 0,
+          slopeY: 0,
+          progress: 0,
+          crestU: 0.72,
+          rampStartIdx: -1,
+        };
   const surfaceY = Math.max(baseRoadSurfaceY + rampInfo.extraY, terrainFloorY);
   const postSample = samples[updatedClosest.index];
   const postHeadingAlong = nSin * postSample.tangent.x + nCos * postSample.tangent.z;
@@ -1441,6 +1489,11 @@ export function stepCarPhysics(
     if (atRampCrest && vForward > 9.5 && postHeadingAlong > 0.35) {
       car.airborne = true;
       car.airTime = 0;
+      car.jumpedFromRamp = true;
+      car.outOfTrackRespawnTimer = 0;
+      if (rampInfo.rampStartIdx >= 0) {
+        car.lastRampStartIdx = rampInfo.rampStartIdx;
+      }
       const launchSlope = Math.max(0.21, car.lastRampSlope);
       car.vy = THREE.MathUtils.clamp(Math.max(8.6, vForward * launchSlope * 1.56), 8.6, 17.8);
       car.y = Math.max(car.y + car.vy * dt, surfaceY + 0.12);
@@ -1469,8 +1522,8 @@ export function stepCarPhysics(
     if (car.y <= surfaceY) {
       landedImpact = THREE.MathUtils.clamp(Math.abs(car.vy) / 14, 0.16, 1.0);
       car.y = surfaceY;
-      // Award Big Stunt Jump bonus points + Nitro boost refill on clean landing!
-      if (car.airTime > 0.25 && !car.finished) {
+      // Award Big Stunt Jump bonus points + Nitro boost refill on clean in-bounds landing!
+      if (car.airTime > 0.25 && !car.finished && absPostLat <= maxLat + 0.35) {
         const bonus = Math.round(car.airTime * 480);
         car.driftPoints += bonus;
         car.lastJumpBonus = bonus;
@@ -1485,11 +1538,91 @@ export function stepCarPhysics(
     }
   }
 
+  // If a ramp jump carried the car out of the track over the barrier/ramp edge,
+  // let it sail out and then respawn cleanly back onto the ramp so it immediately continues the race!
+  if (car.jumpedFromRamp) {
+    if (absPostLat > maxLat + 0.35) {
+      car.outOfTrackRespawnTimer += dt;
+      const shouldRespawnOnRamp =
+        (!car.airborne && car.outOfTrackRespawnTimer >= 0.25) ||
+        absPostLat > maxLat + 8.5 ||
+        car.outOfTrackRespawnTimer >= 1.15;
+
+      if (shouldRespawnOnRamp) {
+        const matchedRamp = ramps.find((r) => r.startIdx === car.lastRampStartIdx);
+        const respawnIdx =
+          car.lastRampStartIdx >= 0
+            ? (car.lastRampStartIdx - 2 + samples.length) % samples.length
+            : updatedClosest.index;
+        const rs = samples[respawnIdx];
+        const respawnLat =
+          matchedRamp && !matchedRamp.fullWidth
+            ? (matchedRamp.latMin + matchedRamp.latMax) * 0.5
+            : 0;
+        const rx = rs.pos.x + rs.right.x * respawnLat;
+        const rz = rs.pos.z + rs.right.z * respawnLat;
+        const rRamp =
+          ramps.length > 0
+            ? evaluateTrackRampAt(
+                respawnIdx,
+                respawnLat,
+                samples.length,
+                ramps,
+                roadWidth * 0.5,
+                kerbWidth,
+                barrierOffset
+              )
+            : { extraY: 0 };
+        const rFloor = getGroundY ? getGroundY(rx, rz) + 0.06 : -Infinity;
+        const ry = Math.max(rs.pos.y + 0.13 + rRamp.extraY, rFloor);
+        const rHeading = Math.atan2(rs.tangent.x, rs.tangent.z);
+        const launchSpeed = 15.5;
+
+        car.x = rx;
+        car.y = ry;
+        car.z = rz;
+        car.prevX = rx;
+        car.prevY = ry;
+        car.prevZ = rz;
+        car.heading = rHeading;
+        car.prevHeading = rHeading;
+        car.vx = rs.tangent.x * launchSpeed;
+        car.vy = 0;
+        car.vz = rs.tangent.z * launchSpeed;
+        car.speed = launchSpeed;
+        car.gear = 2;
+        car.yawRate = 0;
+        car.pitch = 0;
+        car.roadPitch = 0;
+        car.roll = 0;
+        car.driftAngle = 0;
+        car.driftIntensity = 0;
+        car.airborne = false;
+        car.airTime = 0;
+        car.onRamp = false;
+        car.lastRampSlope = 0;
+        car.jumpedFromRamp = false;
+        car.outOfTrackRespawnTimer = 0;
+        car.sampleIndex = respawnIdx;
+        car.lateralOffset = respawnLat;
+        updatedClosest.index = respawnIdx;
+        updatedClosest.lateral = respawnLat;
+      }
+    } else if (!car.airborne) {
+      // Safely landed back inside the track boundaries
+      car.jumpedFromRamp = false;
+      car.outOfTrackRespawnTimer = 0;
+    }
+  }
+
   const climbingLaunchFace =
     rampInfo.onLaunchFace && !car.airborne && rampInfo.progress < rampInfo.crestU - 0.03;
   car.onRamp = climbingLaunchFace;
   if (climbingLaunchFace) {
     car.lastRampSlope = Math.max(car.lastRampSlope, rampInfo.slopeY);
+    if (rampInfo.rampStartIdx >= 0) {
+      car.lastRampStartIdx = rampInfo.rampStartIdx;
+    }
   } else if (!car.airborne) {
     car.lastRampSlope = 0;
   }
@@ -1582,7 +1715,8 @@ export interface CarCollisionResult {
 export function resolveCarCollisions(
   cars: PhysicsCar[],
   playerId?: string,
-  getGroundY?: (x: number, z: number) => number
+  getGroundY?: (x: number, z: number) => number,
+  isGoKart = false
 ): CarCollisionResult {
   let maxImpact = 0;
   let playerImpact = 0;
@@ -1590,10 +1724,11 @@ export function resolveCarCollisions(
   let impactY = 0;
   let impactZ = 0;
 
-  const sphereRadius = 1.06;
-  const minDist = sphereRadius * 2; // 2.12m combined width
+  const sphereRadius = isGoKart ? 0.78 : 1.06;
+  const minDist = sphereRadius * 2;
   const minDistSq = minDist * minDist;
-  const axleOffsets = [-1.22, 1.22]; // rear & front bumper spheres along car heading
+  const axleOffsets = isGoKart ? [-0.66, 0.72] : [-1.22, 1.22]; // rear & front bumper spheres along vehicle heading
+  const broadPhaseSq = isGoKart ? 18.5 : 31.5;
 
   for (let i = 0; i < cars.length; i++) {
     const a = cars[i];
@@ -1605,10 +1740,10 @@ export function resolveCarCollisions(
     for (let j = i + 1; j < cars.length; j++) {
       const b = cars[j];
       if (b.eliminated) continue;
-      // Fast broad-phase reject (~5.6m center-to-center)
+      // Fast broad-phase reject
       const cdx = b.x - a.x;
       const cdz = b.z - a.z;
-      if (cdx * cdx + cdz * cdz > 31.5) continue;
+      if (cdx * cdx + cdz * cdz > broadPhaseSq) continue;
 
       const sinB = Math.sin(b.heading);
       const cosB = Math.cos(b.heading);

@@ -337,6 +337,7 @@ export function RaceCanvas({
       baseExposure: 1.1,
       timeOfDay,
       climateMode: climateModeRef.current,
+      isDirtRoad: trackId === 'offroad-track',
       lowPower,
     });
     applyClimateRef.current = (nextClimate: ClimateMode) => {
@@ -353,8 +354,10 @@ export function RaceCanvas({
       cameraFar
     );
 
+    const isGoKartTrack = trackId === 'gokart-track';
+    const vehicleStyle: 'car' | 'gokart' = isGoKartTrack ? 'gokart' : 'car';
     const carSpawnOpts = {
-      isGoKart: trackId === 'gokart-track',
+      isGoKart: isGoKartTrack,
       getGroundY: builtTrack.getGroundY,
     };
 
@@ -378,7 +381,7 @@ export function RaceCanvas({
       playerSlot,
       carSpawnOpts
     );
-    const playerRig = buildVehicleMesh(playerVehicle, { lowPower });
+    const playerRig = buildVehicleMesh(playerVehicle, { lowPower, vehicleStyle });
     scene.add(playerRig.root);
 
     // Build remote multiplayer human peer rigs
@@ -391,7 +394,7 @@ export function RaceCanvas({
         mp.gridSlot,
         carSpawnOpts
       );
-      const rig = buildVehicleMesh(mp.vehicle, { lowPower });
+      const rig = buildVehicleMesh(mp.vehicle, { lowPower, vehicleStyle });
       rig.root.position.set(startCar.x, startCar.y, startCar.z);
       rig.root.rotation.y = startCar.heading;
       scene.add(rig.root);
@@ -458,7 +461,7 @@ export function RaceCanvas({
         nextSlot,
         carSpawnOpts
       );
-      const aiRig = buildVehicleMesh(aiConfig, { lowPower: aiLowPower });
+      const aiRig = buildVehicleMesh(aiConfig, { lowPower: aiLowPower, vehicleStyle });
       scene.add(aiRig.root);
       const lanePattern = [-2.9, 2.9, -2.0, 2.0, -1.2, 1.2, -2.5, 2.5];
       const baseLane = lanePattern[i % lanePattern.length];
@@ -602,6 +605,96 @@ export function RaceCanvas({
         sp.life = 0.45 + Math.random() * 0.3;
       }
     };
+
+    // Pooled 3D rain pothole water-splash arcs & mist droplets (zero GC)
+    const MAX_SPLASH = isEco ? 64 : lowPower ? 110 : 190;
+    const splashGeo = new THREE.DodecahedronGeometry(0.19, 0);
+    const splashMat = new THREE.MeshBasicMaterial({
+      color: trackId === 'offroad-track' ? 0xcfdbe6 : 0xe0f2fe,
+      transparent: true,
+      opacity: 0.84,
+      depthWrite: false,
+    });
+    const splashInst = new THREE.InstancedMesh(splashGeo, splashMat, MAX_SPLASH);
+    splashInst.frustumCulled = false;
+    for (let i = 0; i < MAX_SPLASH; i++) {
+      _dummyObj.position.set(0, -100, 0);
+      _dummyObj.scale.set(0.001, 0.001, 0.001);
+      _dummyObj.updateMatrix();
+      splashInst.setMatrixAt(i, _dummyObj.matrix);
+    }
+    splashInst.instanceMatrix.needsUpdate = true;
+    scene.add(splashInst);
+
+    const splashParticles = Array.from({ length: MAX_SPLASH }, () => ({
+      x: 0,
+      y: -100,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 0,
+      maxLife: 0.55,
+      size: 1,
+    }));
+    let splashCursor = 0;
+    let activeSplashCount = 0;
+    let lastSplashTickMs = 0;
+
+    const spawnWaterSplash = (
+      x: number,
+      y: number,
+      z: number,
+      carVx: number,
+      carVz: number,
+      outDirX: number,
+      outDirZ: number,
+      speedRatio: number,
+      count: number
+    ) => {
+      const scaledCount = isEco ? Math.max(2, Math.round(count * 0.5)) : lowPower ? Math.max(3, Math.round(count * 0.72)) : count;
+      const spdBoost = 0.65 + speedRatio * 1.15;
+      for (let k = 0; k < scaledCount; k++) {
+        const sp = splashParticles[splashCursor];
+        splashCursor = (splashCursor + 1) % MAX_SPLASH;
+        if (sp.life <= 0) activeSplashCount++;
+        const sideSpread = (2.4 + Math.random() * 4.4) * spdBoost;
+        const randJitterX = (Math.random() - 0.5) * 2.2;
+        const randJitterZ = (Math.random() - 0.5) * 2.2;
+        sp.x = x + (Math.random() - 0.5) * 0.45;
+        sp.y = y + 0.12 + Math.random() * 0.22;
+        sp.z = z + (Math.random() - 0.5) * 0.45;
+        sp.vx = carVx * 0.28 + outDirX * sideSpread + randJitterX;
+        sp.vy = (3.4 + Math.random() * 4.6) * spdBoost;
+        sp.vz = carVz * 0.28 + outDirZ * sideSpread + randJitterZ;
+        sp.maxLife = 0.42 + Math.random() * 0.34;
+        sp.life = sp.maxLife;
+        sp.size = 0.72 + Math.random() * 0.85;
+      }
+    };
+
+    const isCarInWaterPothole = (car: PhysicsCar): boolean => {
+      const potholes = builtTrack.waterPotholes;
+      const nSamples = builtTrack.samples.length;
+      const cIdx = car.sampleIndex;
+      for (let i = 0; i < potholes.length; i++) {
+        const p = potholes[i];
+        let idxDiff = Math.abs(p.sampleIdx - cIdx);
+        if (idxDiff > nSamples * 0.5) idxDiff = nSamples - idxDiff;
+        if (idxDiff > 16) continue;
+        const dx = car.x - p.x;
+        const dz = car.z - p.z;
+        const lx = dx * p.cosYaw - dz * p.sinYaw;
+        const lz = dx * p.sinYaw + dz * p.cosYaw;
+        const nx = lx / (p.rx + 0.72);
+        const nz = lz / (p.rz + 0.95);
+        if (nx * nx + nz * nz <= 1.0) return true;
+      }
+      return false;
+    };
+
+    // Sync initial puddle visibility immediately for single-climate rain races
+    builtTrack.setRainPuddlesWeight(weather.getRainIntensity());
 
     // Audio engine
     const audio = new RacingAudioEngine();
@@ -881,6 +974,12 @@ export function RaceCanvas({
       rig.bodyGroup.rotation.z = roll;
       for (const fw of rig.frontWheels) {
         fw.rotation.y = steerAngle;
+      }
+      if (rig.steeringWheel) {
+        rig.steeringWheel.rotation.z = -steerAngle * 2.1;
+      }
+      if (rig.driverHead) {
+        rig.driverHead.rotation.y = steerAngle * 0.48;
       }
       for (const sw of rig.spinWheels) {
         sw.rotation.x = wheelSpin;
@@ -1293,7 +1392,7 @@ export function RaceCanvas({
           }
 
           if (allowMovement && aiRivals.length > 0) {
-            const colRes = resolveCarCollisions(allPhysicsCars, playerCar.id, builtTrack.getGroundY);
+            const colRes = resolveCarCollisions(allPhysicsCars, playerCar.id, builtTrack.getGroundY, isGoKartTrack);
             if (colRes.playerImpact > maxCarImpact) {
               maxCarImpact = colRes.playerImpact;
               carImpactX = colRes.impactX;
@@ -1574,17 +1673,19 @@ export function RaceCanvas({
             (playerCar.surface === 'offtrack' && Math.abs(playerCar.speed) > 9) ||
             (trackId === 'offroad-track' && Math.abs(playerCar.speed) > 10));
         const allowSmokeEmit = !lowPower || now - lastSmokeTickMs >= 42;
+        const rearSmokeOffset = isGoKartTrack ? 0.84 : 1.55;
+        const rearTrackHalf = isGoKartTrack ? 0.74 : 0.80;
         if (kickUpDust && allowSmokeEmit) {
           lastSmokeTickMs = now;
           const sinH = Math.sin(visualPlayerHeading);
           const cosH = Math.cos(visualPlayerHeading);
-          const rearX = playerCar.x - sinH * 1.55;
-          const rearZ = playerCar.z - cosH * 1.55;
-          const leftWheelX = rearX - cosH * 0.8;
-          const leftWheelZ = rearZ + sinH * 0.8;
-          const rightWheelX = rearX + cosH * 0.8;
-          const rightWheelZ = rearZ - sinH * 0.8;
-          const plumeScale = isPlayerDrifting ? 0.65 + playerCar.driftIntensity * 0.55 : 0.55;
+          const rearX = playerCar.x - sinH * rearSmokeOffset;
+          const rearZ = playerCar.z - cosH * rearSmokeOffset;
+          const leftWheelX = rearX - cosH * rearTrackHalf;
+          const leftWheelZ = rearZ + sinH * rearTrackHalf;
+          const rightWheelX = rearX + cosH * rearTrackHalf;
+          const rightWheelZ = rearZ - sinH * rearTrackHalf;
+          const plumeScale = (isPlayerDrifting ? 0.65 + playerCar.driftIntensity * 0.55 : 0.55) * (isGoKartTrack ? 0.8 : 1.0);
           spawnSmoke(leftWheelX, playerCar.y, leftWheelZ, plumeScale);
           if (!isEco) {
             spawnSmoke(rightWheelX, playerCar.y, rightWheelZ, plumeScale);
@@ -1592,7 +1693,7 @@ export function RaceCanvas({
 
           if (shouldStampSkid && isPlayerDrifting) {
             const velHeading = Math.atan2(playerCar.vx, playerCar.vz);
-            const wScale = 0.85 + playerCar.driftIntensity * 0.55;
+            const wScale = (0.85 + playerCar.driftIntensity * 0.55) * (isGoKartTrack ? 0.88 : 1.0);
             stampSkid(leftWheelX, playerCar.y, leftWheelZ, velHeading, wScale);
             stampSkid(rightWheelX, playerCar.y, rightWheelZ, velHeading, wScale);
           }
@@ -1607,16 +1708,16 @@ export function RaceCanvas({
             const aiVisH = ai.car.heading + ai.car.driftAngle * 0.5;
             const sA = Math.sin(aiVisH);
             const cA = Math.cos(aiVisH);
-            const rx = ai.car.x - sA * 1.52;
-            const rz = ai.car.z - cA * 1.52;
+            const rx = ai.car.x - sA * rearSmokeOffset;
+            const rz = ai.car.z - cA * rearSmokeOffset;
             if (shouldStampSkid) {
-              spawnSmoke(rx - cA * 0.78, ai.car.y, rz + sA * 0.78, 0.72);
+              spawnSmoke(rx - cA * rearTrackHalf, ai.car.y, rz + sA * rearTrackHalf, isGoKartTrack ? 0.58 : 0.72);
               if (!lowPower) {
-                spawnSmoke(rx + cA * 0.78, ai.car.y, rz - sA * 0.78, 0.72);
+                spawnSmoke(rx + cA * rearTrackHalf, ai.car.y, rz - sA * rearTrackHalf, isGoKartTrack ? 0.58 : 0.72);
               }
               const aiVelH = Math.atan2(ai.car.vx, ai.car.vz);
-              stampSkid(rx - cA * 0.78, ai.car.y, rz + sA * 0.78, aiVelH, 0.9);
-              stampSkid(rx + cA * 0.78, ai.car.y, rz - sA * 0.78, aiVelH, 0.9);
+              stampSkid(rx - cA * rearTrackHalf, ai.car.y, rz + sA * rearTrackHalf, aiVelH, isGoKartTrack ? 0.8 : 0.9);
+              stampSkid(rx + cA * rearTrackHalf, ai.car.y, rz - sA * rearTrackHalf, aiVelH, isGoKartTrack ? 0.8 : 0.9);
             }
           }
         }
@@ -1681,6 +1782,120 @@ export function RaceCanvas({
           sparkInst.instanceMatrix.needsUpdate = true;
         }
 
+        // Rain water pothole splash bursts when player or nearby AI cars tear through rain puddles!
+        const liveRainIntensity = weather.getRainIntensity();
+        builtTrack.setRainPuddlesWeight(liveRainIntensity);
+        if (liveRainIntensity > 0.15 && builtTrack.waterPotholes.length > 0 && now - lastSplashTickMs >= (lowPower ? 44 : 26)) {
+          let emittedSplash = false;
+          const pSpeedAbs = Math.abs(playerCar.speed);
+          if (!playerCar.airborne && pSpeedAbs > 4.2 && isCarInWaterPothole(playerCar)) {
+            emittedSplash = true;
+            const sH = Math.sin(visualPlayerHeading);
+            const cH = Math.cos(visualPlayerHeading);
+            const rX = cH;
+            const rZ = -sH;
+            const spdNorm = THREE.MathUtils.clamp(pSpeedAbs / 45, 0.2, 1.15);
+            // Bilateral tire water rooster-tails shooting outward & upward from front and rear wheels
+            spawnWaterSplash(
+              playerCar.x - rX * 0.85 - sH * 0.65,
+              playerCar.y,
+              playerCar.z - rZ * 0.85 - cH * 0.65,
+              playerCar.vx,
+              playerCar.vz,
+              -rX,
+              -rZ,
+              spdNorm,
+              5
+            );
+            spawnWaterSplash(
+              playerCar.x + rX * 0.85 - sH * 0.65,
+              playerCar.y,
+              playerCar.z + rZ * 0.85 - cH * 0.65,
+              playerCar.vx,
+              playerCar.vz,
+              rX,
+              rZ,
+              spdNorm,
+              5
+            );
+            // Subtle tactile water drag while splashing through deep puddle
+            const puddleDrag = Math.max(0.92, 1 - dt * 0.28);
+            playerCar.vx *= puddleDrag;
+            playerCar.vz *= puddleDrag;
+          }
+
+          if (!isEco) {
+            for (const ai of aiRivals) {
+              if (ai.car.eliminated || ai.car.airborne || Math.abs(ai.car.speed) < 6) continue;
+              const dSq = (ai.car.x - playerCar.x) ** 2 + (ai.car.z - playerCar.z) ** 2;
+              if (dSq > (lowPower ? 3600 : 7200)) continue;
+              if (isCarInWaterPothole(ai.car)) {
+                emittedSplash = true;
+                const sA = Math.sin(ai.car.heading);
+                const cA = Math.cos(ai.car.heading);
+                const arX = cA;
+                const arZ = -sA;
+                const aiSpdNorm = THREE.MathUtils.clamp(Math.abs(ai.car.speed) / 45, 0.25, 1.05);
+                spawnWaterSplash(
+                  ai.car.x - arX * 0.82 - sA * 0.6,
+                  ai.car.y,
+                  ai.car.z - arZ * 0.82 - cA * 0.6,
+                  ai.car.vx,
+                  ai.car.vz,
+                  -arX,
+                  -arZ,
+                  aiSpdNorm,
+                  3
+                );
+                spawnWaterSplash(
+                  ai.car.x + arX * 0.82 - sA * 0.6,
+                  ai.car.y,
+                  ai.car.z + arZ * 0.82 - cA * 0.6,
+                  ai.car.vx,
+                  ai.car.vz,
+                  arX,
+                  arZ,
+                  aiSpdNorm,
+                  3
+                );
+              }
+            }
+          }
+          if (emittedSplash) lastSplashTickMs = now;
+        }
+
+        // Animate pooled 3D water splash droplets ONLY when active (0 GPU uploads when dry/idle!)
+        if (activeSplashCount > 0) {
+          let remainingSplash = 0;
+          for (let i = 0; i < MAX_SPLASH; i++) {
+            const sp = splashParticles[i];
+            if (sp.life > 0) {
+              sp.life = Math.max(0, sp.life - dt);
+              if (sp.life > 0) {
+                remainingSplash++;
+                sp.vy -= 16.5 * dt;
+                sp.vx *= Math.max(0.85, 1 - dt * 1.4);
+                sp.vz *= Math.max(0.85, 1 - dt * 1.4);
+                sp.x += sp.vx * dt;
+                sp.y += sp.vy * dt;
+                sp.z += sp.vz * dt;
+                const frac = sp.life / sp.maxLife;
+                const s = Math.max(0.01, sp.size * (0.35 + frac * 0.95));
+                _dummyObj.position.set(sp.x, sp.y, sp.z);
+                _dummyObj.rotation.set(0, Math.atan2(sp.vx, sp.vz), 0);
+                _dummyObj.scale.set(s * 0.85, s * 1.35, s * 1.25);
+              } else {
+                _dummyObj.position.set(0, -100, 0);
+                _dummyObj.scale.set(0.001, 0.001, 0.001);
+              }
+              _dummyObj.updateMatrix();
+              splashInst.setMatrixAt(i, _dummyObj.matrix);
+            }
+          }
+          activeSplashCount = remainingSplash;
+          splashInst.instanceMatrix.needsUpdate = true;
+        }
+
         // Follow sun shadow frustum & optional night headlight beam around interpolated player position
         sun.position.set(
           renderPx + builtTrack.sunPos.x * 0.55,
@@ -1723,14 +1938,14 @@ export function RaceCanvas({
           }
           victoryCamBlend = THREE.MathUtils.damp(victoryCamBlend, 1, 2.8, dt);
 
-          const heroCamX = renderPx + sinH * 6.4 - rightX * 3.1;
-          const heroCamY = camY + 1.95;
-          const heroCamZ = renderPz + cosH * 6.4 - rightZ * 3.1;
+          const heroCamX = renderPx + sinH * (isGoKartTrack ? 4.8 : 6.4) - rightX * (isGoKartTrack ? 2.4 : 3.1);
+          const heroCamY = camY + (isGoKartTrack ? 1.55 : 1.95);
+          const heroCamZ = renderPz + cosH * (isGoKartTrack ? 4.8 : 6.4) - rightZ * (isGoKartTrack ? 2.4 : 3.1);
 
           // Look slightly to the right of the car so the car sits cleanly on the left half behind the HUD!
-          const heroLookX = renderPx - sinH * 1.2 + rightX * 2.25;
-          const heroLookY = camY + 1.1;
-          const heroLookZ = renderPz - cosH * 1.2 + rightZ * 2.25;
+          const heroLookX = renderPx - sinH * 0.9 + rightX * (isGoKartTrack ? 1.65 : 2.25);
+          const heroLookY = camY + (isGoKartTrack ? 0.78 : 1.1);
+          const heroLookZ = renderPz - cosH * 0.9 + rightZ * (isGoKartTrack ? 1.65 : 2.25);
 
           victoryCamCurr.x = THREE.MathUtils.damp(victoryCamCurr.x, heroCamX, 3.4, dt);
           victoryCamCurr.y = Math.max(
@@ -1750,23 +1965,43 @@ export function RaceCanvas({
           const shakeY = impactShake > 0 ? (Math.random() - 0.5) * impactShake * 0.65 : 0;
 
           if (cm === 'hood') {
-            _camTargetPos.set(renderPx + sinH * 0.35 + shakeX, camY + 1.32 + shakeY, renderPz + cosH * 0.35);
-            _camLookTarget.set(renderPx + sinH * 24, camY + 1.15 - Math.sin(playerCar.roadPitch) * 6, renderPz + cosH * 24);
+            const hoodFwd = isGoKartTrack ? 0.16 : 0.35;
+            const hoodY = isGoKartTrack ? 1.12 : 1.32;
+            _camTargetPos.set(renderPx + sinH * hoodFwd + shakeX, camY + hoodY + shakeY, renderPz + cosH * hoodFwd);
+            _camLookTarget.set(
+              renderPx + sinH * 24,
+              camY + (isGoKartTrack ? 0.96 : 1.15) - Math.sin(playerCar.roadPitch) * 6,
+              renderPz + cosH * 24
+            );
             camera.position.copy(_camTargetPos);
             camera.lookAt(_camLookTarget);
           } else if (cm === 'bumper') {
-            _camTargetPos.set(renderPx + sinH * 2.1 + shakeX, camY + 0.68 + shakeY, renderPz + cosH * 2.1);
-            _camLookTarget.set(renderPx + sinH * 26, camY + 0.65 - Math.sin(playerCar.roadPitch) * 6, renderPz + cosH * 26);
+            const bmpFwd = isGoKartTrack ? 1.38 : 2.1;
+            const bmpY = isGoKartTrack ? 0.44 : 0.68;
+            _camTargetPos.set(renderPx + sinH * bmpFwd + shakeX, camY + bmpY + shakeY, renderPz + cosH * bmpFwd);
+            _camLookTarget.set(
+              renderPx + sinH * 26,
+              camY + (isGoKartTrack ? 0.44 : 0.65) - Math.sin(playerCar.roadPitch) * 6,
+              renderPz + cosH * 26
+            );
             camera.position.copy(_camTargetPos);
             camera.lookAt(_camLookTarget);
           } else {
-            const baseDist = cm === 'far-chase' ? 9.4 : 6.9;
+            const baseDist = isGoKartTrack
+              ? cm === 'far-chase'
+                ? 7.0
+                : 5.05
+              : cm === 'far-chase'
+              ? 9.4
+              : 6.9;
             const targetDist =
               baseDist +
-              speedRatio * 0.95 +
-              (playerCar.nitroActive || playerCar.driftBoostTimer > 0 ? 0.5 : 0) +
+              speedRatio * (isGoKartTrack ? 0.72 : 0.95) +
+              (playerCar.nitroActive || playerCar.driftBoostTimer > 0 ? 0.45 : 0) +
               (playerCar.airborne ? 0.65 : 0);
-            const targetHeight = (cm === 'far-chase' ? 3.55 : 2.55) + (playerCar.airborne ? 0.45 : 0);
+            const targetHeight =
+              (isGoKartTrack ? (cm === 'far-chase' ? 2.75 : 1.98) : cm === 'far-chase' ? 3.55 : 2.55) +
+              (playerCar.airborne ? 0.45 : 0);
             camDist = THREE.MathUtils.damp(camDist, targetDist, 5.5, dt);
             camHeight = THREE.MathUtils.damp(camHeight, targetHeight, 5.5, dt);
 
@@ -1779,9 +2014,9 @@ export function RaceCanvas({
               desiredCamZ
             );
             _camLookTarget.set(
-              renderPx + sinCam * 7.8,
-              camY + 1.05 - Math.sin(playerCar.roadPitch) * 2.2,
-              renderPz + cosCam * 7.8
+              renderPx + sinCam * (isGoKartTrack ? 6.4 : 7.8),
+              camY + (isGoKartTrack ? 0.82 : 1.05) - Math.sin(playerCar.roadPitch) * 2.2,
+              renderPz + cosCam * (isGoKartTrack ? 6.4 : 7.8)
             );
             camera.lookAt(_camLookTarget);
           }
@@ -2024,6 +2259,8 @@ export function RaceCanvas({
       skidMat.dispose();
       sparkGeo.dispose();
       sparkMat.dispose();
+      splashGeo.dispose();
+      splashMat.dispose();
       builtTrack.dispose();
       envTex.dispose();
       renderer.dispose();
