@@ -355,9 +355,11 @@ export function RaceCanvas({
     );
 
     const isGoKartTrack = trackId === 'gokart-track';
+    const isCityTrack = trackId === 'city-track';
     const vehicleStyle: 'car' | 'gokart' = isGoKartTrack ? 'gokart' : 'car';
     const carSpawnOpts = {
       isGoKart: isGoKartTrack,
+      isCity: isCityTrack,
       getGroundY: builtTrack.getGroundY,
     };
 
@@ -735,13 +737,19 @@ export function RaceCanvas({
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
-    // Initialize camera behind player car
+    // Initialize camera behind player car (low immersive street-view framing on City Track!)
+    const initCamDist = isCityTrack ? 5.65 : 7.5;
+    const initCamHeight = isCityTrack ? 1.92 : 3.0;
     camera.position.set(
-      playerCar.x - Math.sin(playerCar.heading) * 7.5,
-      playerCar.y + 3.0,
-      playerCar.z - Math.cos(playerCar.heading) * 7.5
+      playerCar.x - Math.sin(playerCar.heading) * initCamDist,
+      playerCar.y + initCamHeight,
+      playerCar.z - Math.cos(playerCar.heading) * initCamDist
     );
-    camera.lookAt(playerCar.x, playerCar.y + 1.0, playerCar.z);
+    camera.lookAt(
+      playerCar.x + Math.sin(playerCar.heading) * (isCityTrack ? 11.5 : 0),
+      playerCar.y + (isCityTrack ? 1.38 : 1.0),
+      playerCar.z + Math.cos(playerCar.heading) * (isCityTrack ? 11.5 : 0)
+    );
 
     // Race state loop variables
     let countdownSec = 3.2;
@@ -761,8 +769,20 @@ export function RaceCanvas({
     let disposed = false;
     let handledReset = resetCounterRef.current;
     let camHeading = playerCar.heading;
-    let camDist = cameraModeRef.current === 'far-chase' ? 9.4 : 6.9;
-    let camHeight = cameraModeRef.current === 'far-chase' ? 3.55 : 2.55;
+    let camDist = isCityTrack
+      ? cameraModeRef.current === 'far-chase'
+        ? 7.6
+        : 5.65
+      : cameraModeRef.current === 'far-chase'
+      ? 9.4
+      : 6.9;
+    let camHeight = isCityTrack
+      ? cameraModeRef.current === 'far-chase'
+        ? 2.65
+        : 1.92
+      : cameraModeRef.current === 'far-chase'
+      ? 3.55
+      : 2.55;
     let camY = playerCar.y;
     let impactShake = 0;
     let victoryCamBlend = 0;
@@ -1580,9 +1600,9 @@ export function RaceCanvas({
         const renderPy = THREE.MathUtils.lerp(playerCar.prevY, playerCar.y, alpha);
         const renderPz = THREE.MathUtils.lerp(playerCar.prevZ, playerCar.z, alpha);
         const renderPh = lerpAngle(playerCar.prevHeading, playerCar.heading, alpha);
-        const visualPlayerHeading = renderPh + playerCar.driftAngle * 0.56;
+        const visualPlayerHeading = renderPh + playerCar.driftAngle * 0.62;
         const visualPlayerSteer = THREE.MathUtils.clamp(
-          playerCar.steerAngle - playerCar.driftAngle * 0.52,
+          playerCar.steerAngle - playerCar.driftAngle * 0.56,
           -0.65,
           0.65
         );
@@ -1991,16 +2011,30 @@ export function RaceCanvas({
               ? cm === 'far-chase'
                 ? 7.0
                 : 5.05
+              : isCityTrack
+              ? cm === 'far-chase'
+                ? 7.6
+                : 5.65
               : cm === 'far-chase'
               ? 9.4
               : 6.9;
             const targetDist =
               baseDist +
-              speedRatio * (isGoKartTrack ? 0.72 : 0.95) +
+              speedRatio * (isGoKartTrack ? 0.72 : isCityTrack ? 0.65 : 0.95) +
               (playerCar.nitroActive || playerCar.driftBoostTimer > 0 ? 0.45 : 0) +
               (playerCar.airborne ? 0.65 : 0);
             const targetHeight =
-              (isGoKartTrack ? (cm === 'far-chase' ? 2.75 : 1.98) : cm === 'far-chase' ? 3.55 : 2.55) +
+              (isGoKartTrack
+                ? cm === 'far-chase'
+                  ? 2.75
+                  : 1.98
+                : isCityTrack
+                ? cm === 'far-chase'
+                  ? 2.65
+                  : 1.92
+                : cm === 'far-chase'
+                ? 3.55
+                : 2.55) +
               (playerCar.airborne ? 0.45 : 0);
             camDist = THREE.MathUtils.damp(camDist, targetDist, 5.5, dt);
             camHeight = THREE.MathUtils.damp(camHeight, targetHeight, 5.5, dt);
@@ -2013,10 +2047,12 @@ export function RaceCanvas({
               Math.max(camY + camHeight + shakeY, minCamGroundY),
               desiredCamZ
             );
+            const lookAheadDist = isGoKartTrack ? 6.4 : isCityTrack ? 11.5 : 7.8;
+            const lookHeight = isGoKartTrack ? 0.82 : isCityTrack ? 1.38 : 1.05;
             _camLookTarget.set(
-              renderPx + sinCam * (isGoKartTrack ? 6.4 : 7.8),
-              camY + (isGoKartTrack ? 0.82 : 1.05) - Math.sin(playerCar.roadPitch) * 2.2,
-              renderPz + cosCam * (isGoKartTrack ? 6.4 : 7.8)
+              renderPx + sinCam * lookAheadDist,
+              camY + lookHeight - Math.sin(playerCar.roadPitch) * 2.2,
+              renderPz + cosCam * lookAheadDist
             );
             camera.lookAt(_camLookTarget);
           }

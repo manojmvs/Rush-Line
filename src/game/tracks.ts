@@ -909,56 +909,58 @@ function createRoadSurfaceTexture(
     ctx.fillStyle = rightEdge;
     ctx.fillRect(460, 0, 52, 512);
   } else if (trackId === 'city-track') {
-    // Authentic Italian Sampietrini Cobblestone & Roman Basalt Street Pavement
-    ctx.fillStyle = isNight ? '#2a2b30' : isEvening ? '#4e4844' : '#585552';
+    // Authentic Weathered Indian Old-City Bazaar Asphalt Street (matching reference photo!)
+    ctx.fillStyle = isNight ? '#27292e' : isEvening ? '#5b554e' : '#736d65';
     ctx.fillRect(0, 0, 512, 512);
 
-    // Interlocking staggered basalt cobblestone courses (sampietrini)
-    const stoneH = 16;
-    const stoneW = 24;
-    for (let row = 0; row < 512 / stoneH; row++) {
-      const y = row * stoneH;
-      const offset = (row % 2) * (stoneW * 0.5);
-      for (let col = -1; col <= 512 / stoneW + 1; col++) {
-        const x = col * stoneW + offset;
-        const hash = Math.abs(Math.sin(row * 19.3 + col * 37.7) * 43758.5453) % 1;
-        const base = isNight ? 38 + Math.floor(hash * 24) : isEvening ? 74 + Math.floor(hash * 32) : 84 + Math.floor(hash * 34);
-        const warmR = isEvening ? 10 : isNight ? 2 : 5;
-        const warmG = isEvening ? 5 : isNight ? 2 : 3;
-        ctx.fillStyle = `rgb(${base + warmR},${base + warmG},${base})`;
-        ctx.fillRect(x + 1.5, y + 1.5, stoneW - 3, stoneH - 3);
-        // Subtle sunlit top bevel on each stone block
-        ctx.fillStyle = isNight ? 'rgba(255,220,170,0.06)' : 'rgba(255,244,225,0.12)';
-        ctx.fillRect(x + 2, y + 2, stoneW - 4, 2);
-      }
+    // Fine grainy dusty urban asphalt aggregate & weathered mottled pavement patches
+    for (let i = 0; i < 11000; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const v = isNight ? 32 + Math.floor(Math.random() * 24) : 92 + Math.floor(Math.random() * 44);
+      const warm = isEvening ? 10 : 6;
+      ctx.fillStyle = `rgb(${v + warm},${v + Math.floor(warm * 0.6)},${v - 2})`;
+      ctx.fillRect(x, y, 2, 2);
     }
 
-    // Pale Roman travertine stone drainage gutters lining both outer road borders
-    ctx.fillStyle = isNight ? '#57534e' : isEvening ? '#b8a996' : '#c8bca9';
-    ctx.fillRect(0, 0, 24, 512);
-    ctx.fillRect(488, 0, 24, 512);
-    ctx.fillStyle = isNight ? 'rgba(15,18,24,0.45)' : 'rgba(68,60,52,0.35)';
-    for (let y = 0; y < 512; y += 32) {
-      ctx.fillRect(0, y, 24, 2);
-      ctx.fillRect(488, y, 24, 2);
+    // Subtle repaired tar seams & worn urban patches
+    for (let p = 0; p < 12; p++) {
+      const px = 48 + ((p * 83) % 340);
+      const py = (p * 47) % 480;
+      ctx.fillStyle = isNight ? 'rgba(18,20,24,0.28)' : 'rgba(72,68,64,0.20)';
+      ctx.fillRect(px, py, 36 + (p % 3) * 20, 22 + (p % 4) * 14);
     }
 
-    // Warm golden Italian streetlamp / sunset sheen down the worn cobblestone tire tracks
-    const warmSheen = ctx.createLinearGradient(110, 0, 402, 0);
-    warmSheen.addColorStop(0, 'rgba(255, 200, 120, 0)');
-    warmSheen.addColorStop(0.5, isNight ? 'rgba(255, 195, 110, 0.12)' : isEvening ? 'rgba(255, 185, 105, 0.14)' : 'rgba(255, 246, 224, 0.08)');
-    warmSheen.addColorStop(1, 'rgba(255, 200, 120, 0)');
-    ctx.fillStyle = warmSheen;
-    ctx.fillRect(110, 0, 292, 512);
+    // Dusty pale sand/concrete curb drainage margins hugging both road edges
+    const leftDust = ctx.createLinearGradient(0, 0, 62, 0);
+    leftDust.addColorStop(0, isNight ? 'rgba(66,62,56,0.9)' : 'rgba(164,152,134,0.88)');
+    leftDust.addColorStop(0.55, isNight ? 'rgba(54,50,46,0.45)' : 'rgba(148,136,120,0.42)');
+    leftDust.addColorStop(1, 'rgba(148,136,120,0)');
+    ctx.fillStyle = leftDust;
+    ctx.fillRect(0, 0, 62, 512);
 
-    // Classic subtle European white dashed center lane guide & border stripe
-    ctx.fillStyle = 'rgba(248, 245, 238, 0.65)';
-    ctx.fillRect(24, 0, 5, 512);
-    ctx.fillRect(483, 0, 5, 512);
-    ctx.fillStyle = 'rgba(248, 244, 234, 0.62)';
-    for (let y = 0; y < 512; y += 64) {
-      ctx.fillRect(253, y + 10, 6, 28);
-    }
+    const rightDust = ctx.createLinearGradient(450, 0, 512, 0);
+    rightDust.addColorStop(0, 'rgba(148,136,120,0)');
+    rightDust.addColorStop(0.45, isNight ? 'rgba(54,50,46,0.45)' : 'rgba(148,136,120,0.42)');
+    rightDust.addColorStop(1, isNight ? 'rgba(66,62,56,0.9)' : 'rgba(164,152,134,0.88)');
+    ctx.fillStyle = rightDust;
+    ctx.fillRect(450, 0, 62, 512);
+
+    // Subtle weathered pale-sunlit sheen down the worn center asphalt track (just like photo!)
+    const centerSheen = ctx.createLinearGradient(130, 0, 382, 0);
+    centerSheen.addColorStop(0, 'rgba(235, 228, 214, 0)');
+    centerSheen.addColorStop(
+      0.5,
+      isNight ? 'rgba(255, 210, 140, 0.08)' : isEvening ? 'rgba(255, 215, 165, 0.16)' : 'rgba(244, 240, 232, 0.22)'
+    );
+    centerSheen.addColorStop(1, 'rgba(235, 228, 214, 0)');
+    ctx.fillStyle = centerSheen;
+    ctx.fillRect(130, 0, 252, 512);
+
+    // Subtle worn dusty tire-polished wheel tracks (natural Indian bazaar asphalt, no painted highway lanes!)
+    ctx.fillStyle = isNight ? 'rgba(18, 19, 22, 0.22)' : 'rgba(84, 78, 70, 0.16)';
+    ctx.fillRect(142, 0, 56, 512);
+    ctx.fillRect(314, 0, 56, 512);
   } else {
     // Motorsport tarmac (Racing Track, Stadium, Hill, Riverside & Go-Kart Track)
     ctx.fillStyle =
@@ -1023,34 +1025,34 @@ function createSidewalkTexture(maxAniso: number, isNight: boolean): THREE.Canvas
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  // Warm Roman travertine & historic Italian piazza flagstone paving
-  ctx.fillStyle = isNight ? '#443f3b' : '#d6cab6';
+  // Weathered Indian old-city dusty grey-beige concrete sidewalk & stone curb slabs
+  ctx.fillStyle = isNight ? '#3c3935' : '#9c9488';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Staggered sandstone flagstone blocks
+  // Uneven weathered concrete pavement blocks with dusty mortar seams
   for (let row = 0; row < 8; row++) {
     const y = row * 32;
-    const off = (row % 2) * 32;
-    for (let col = -1; col < 5; col++) {
-      const x = col * 64 + off;
-      const shade = ((row * 7 + col * 13) & 3) * 5;
+    const off = (row % 2) * 24;
+    for (let col = -1; col < 6; col++) {
+      const x = col * 52 + off;
+      const shade = ((row * 9 + col * 11) & 3) * 6;
       ctx.fillStyle = isNight
-        ? `rgb(${64 + shade},${59 + shade},${54 + shade})`
-        : `rgb(${212 - shade},${198 - shade},${178 - shade})`;
-      ctx.fillRect(x + 2, y + 2, 60, 28);
+        ? `rgb(${58 + shade},${55 + shade},${50 + shade})`
+        : `rgb(${160 - shade},${152 - shade},${140 - shade})`;
+      ctx.fillRect(x + 2, y + 2, 48, 28);
     }
   }
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 2800; i++) {
     const x = Math.random() * 256;
     const y = Math.random() * 256;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,240,0.08)' : 'rgba(42,32,22,0.07)';
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,248,236,0.08)' : 'rgba(38,32,26,0.10)';
     ctx.fillRect(x, y, 2, 2);
   }
-  // Crisp cream travertine stone curb border along inner street edge
-  ctx.fillStyle = isNight ? '#78716c' : '#efe7da';
-  ctx.fillRect(0, 0, 26, 256);
-  ctx.fillStyle = isNight ? '#292524' : '#a89a86';
-  ctx.fillRect(26, 0, 4, 256);
+  // Worn concrete kerbstone lip along street gutter
+  ctx.fillStyle = isNight ? '#57534e' : '#b8b0a2';
+  ctx.fillRect(0, 0, 24, 256);
+  ctx.fillStyle = isNight ? '#262320' : '#736b60';
+  ctx.fillRect(24, 0, 4, 256);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1839,7 +1841,7 @@ function createShiradiStartArchTexture(maxAniso: number): THREE.CanvasTexture {
   return tex;
 }
 
-type CityFacadeVariant = 'tuscan-terracotta' | 'roman-ochre' | 'venetian-rose' | 'vicolo-stone';
+type CityFacadeVariant = 'bazaar-cream' | 'bazaar-terracotta' | 'bazaar-stone' | 'bazaar-ochre';
 
 function createCityFacadeTexture(
   variant: CityFacadeVariant,
@@ -1858,188 +1860,173 @@ function createCityFacadeTexture(
   eCtx.fillStyle = '#000000';
   eCtx.fillRect(0, 0, 256, 512);
 
-  // Authentic Italian stucco palette (Tuscan terracotta, Roman ochre, Venetian rose, aged vicolo sandstone)
+  // Authentic Old-City Indian Bazaar Commercial Building Palette (directly matching reference photo!)
   const wallColor =
-    variant === 'tuscan-terracotta'
+    variant === 'bazaar-cream'
       ? isNight
-        ? '#5b3224'
-        : '#c96f4b'
-      : variant === 'roman-ochre'
+        ? '#4f4a3c'
+        : '#d9d0b4' // Warm sunlit cream/pale yellow plaster
+      : variant === 'bazaar-terracotta'
       ? isNight
-        ? '#634b28'
-        : '#dca95c'
-      : variant === 'venetian-rose'
+        ? '#582522'
+        : '#bd4534' // Crimson-terracotta commercial pilasters like right/left foreground buildings!
+      : variant === 'bazaar-stone'
       ? isNight
-        ? '#5d3b3c'
-        : '#d49a89'
+        ? '#393d3f'
+        : '#9ea29e' // Weathered aged grey concrete heritage building!
       : isNight
-      ? '#4c4338'
-      : '#c8b69b';
+      ? '#594524'
+      : '#cfa258'; // Warm golden-ochre heritage commercial facade
 
-  const trimColor = isNight ? '#3d362e' : '#ede4d4';
-  const shutterColor =
-    variant === 'venetian-rose'
+  const frameAccent =
+    variant === 'bazaar-cream'
       ? isNight
-        ? '#2c1f18'
-        : '#4b3324'
+        ? '#6b3620'
+        : '#c96838' // Burnt-orange projecting frame accent (photo left!)
+      : variant === 'bazaar-terracotta'
+      ? isNight
+        ? '#4d463c'
+        : '#dcd4c4'
+      : variant === 'bazaar-stone'
+      ? isNight
+        ? '#2c3236'
+        : '#737975'
       : isNight
-      ? '#173628'
-      : '#24583f';
+      ? '#26384e'
+      : '#3b648f';
 
   ctx.fillStyle = wallColor;
   ctx.fillRect(0, 0, 256, 512);
 
-  // Subtle Mediterranean plaster texture & weathered stone mortar variations
-  for (let i = 0; i < 42; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,248,232,0.07)' : 'rgba(42,24,14,0.08)';
-    ctx.fillRect((i * 47) % 236, (i * 71) % 360, 28, 36);
+  // Authentic monsoon plaster weathering, vertical water streaks & aged concrete patina
+  for (let i = 0; i < 64; i++) {
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(30,28,24,0.10)' : 'rgba(255,250,238,0.06)';
+    ctx.fillRect((i * 41) % 240, (i * 59) % 380, 18 + (i % 4) * 9, 26 + (i % 3) * 18);
+  }
+  for (let s = 0; s < 14; s++) {
+    ctx.fillStyle = 'rgba(28,30,26,0.11)';
+    ctx.fillRect((s * 19) % 248, 10, 4, 58 + (s % 5) * 16);
   }
 
-  // Travertine stone base plinth & classic Italian stringcourse cornice bands between floors
-  ctx.fillStyle = isNight ? '#38322c' : '#b7a994';
-  ctx.fillRect(0, 356, 256, 156);
-  ctx.fillStyle = trimColor;
-  ctx.fillRect(0, 0, 256, 16);
-  ctx.fillRect(0, 174, 256, 12);
-  ctx.fillRect(0, 344, 256, 14);
-  // Corner limestone quoins
-  for (let qy = 22; qy < 340; qy += 28) {
-    ctx.fillStyle = isNight ? 'rgba(220,210,194,0.16)' : 'rgba(246,238,224,0.42)';
-    ctx.fillRect(0, qy, 12, 16);
-    ctx.fillRect(244, qy, 12, 16);
-  }
+  // Stepped architectural concrete floor cornices, vertical pilasters & upper parapet molding
+  ctx.fillStyle = frameAccent;
+  ctx.fillRect(0, 0, 256, 20);
+  ctx.fillRect(0, 0, 14, 362);
+  ctx.fillRect(242, 0, 14, 362);
+  ctx.fillRect(0, 174, 256, 14);
+  ctx.fillRect(0, 344, 256, 16);
+  // Subtle dark shadow lip beneath each concrete chajja floor band
+  ctx.fillStyle = 'rgba(18,16,14,0.34)';
+  ctx.fillRect(0, 20, 256, 6);
+  ctx.fillRect(0, 188, 256, 6);
+  ctx.fillRect(0, 360, 256, 8);
 
-  // Upper 2 stories: Classic tall Italian windows with cream stone frames & green/walnut louvered shutters (persiane)!
-  for (const rowY of [40, 206]) {
+  // Upper 2 stories: Recessed Indian old-city metal-grille windows, wooden shutters & concrete chajja ledges
+  for (const rowY of [44, 208]) {
     for (let c = 0; c < 3; c++) {
-      const wx = 26 + c * 78;
-      // Stone window surround & sill
-      ctx.fillStyle = trimColor;
-      ctx.fillRect(wx - 4, rowY - 5, 52, 84);
-      ctx.fillRect(wx - 8, rowY + 75, 60, 7);
-
-      // Louvered wooden shutters folded open on both sides of the window
-      ctx.fillStyle = shutterColor;
-      ctx.fillRect(wx - 16, rowY, 13, 74);
-      ctx.fillRect(wx + 47, rowY, 13, 74);
+      const wx = 26 + c * 74;
+      // Projecting concrete sunshade (chajja) over each window
+      ctx.fillStyle = isNight ? '#3c3a36' : '#c6bfb0';
+      ctx.fillRect(wx - 8, rowY - 10, 62, 9);
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      for (let slat = 4; slat < 72; slat += 6) {
-        ctx.fillRect(wx - 15, rowY + slat, 11, 2);
-        ctx.fillRect(wx + 48, rowY + slat, 11, 2);
+      ctx.fillRect(wx - 6, rowY - 1, 58, 5);
+
+      // Painted window surround
+      ctx.fillStyle = frameAccent;
+      ctx.fillRect(wx - 3, rowY + 2, 52, 82);
+
+      // Recessed window interior (cool blue-grey daytime shadow or warm tube-lit office/flat)
+      const lit = (c + rowY) % 3 !== 0;
+      ctx.fillStyle = lit
+        ? isNight
+          ? '#fde68a'
+          : '#d6e3ea'
+        : isNight
+        ? '#141923'
+        : '#2d353c';
+      ctx.fillRect(wx + 2, rowY + 6, 42, 72);
+      if (lit && isNight) {
+        eCtx.fillStyle = '#f59e0b';
+        eCtx.fillRect(wx + 2, rowY + 6, 42, 72);
       }
 
-      // Recessed window glass with warm glowing Italian apartment interior light
-      const lit = ((c * 5 + rowY) % 3) !== 0;
-      ctx.fillStyle = lit ? (isNight ? '#fcd34d' : '#fef3c7') : isNight ? '#1c222e' : '#334155';
-      ctx.fillRect(wx + 2, rowY + 2, 40, 70);
-      if (lit) {
-        eCtx.fillStyle = isNight ? '#f59e0b' : '#92400e';
-        eCtx.fillRect(wx + 2, rowY + 2, 40, 70);
+      // Vertical & horizontal steel security grill bars
+      ctx.fillStyle = '#1f252c';
+      for (let gx = wx + 10; gx <= wx + 36; gx += 8) {
+        ctx.fillRect(gx, rowY + 6, 2, 72);
       }
-      // Classic wooden window mullion crossbars
-      ctx.fillStyle = trimColor;
-      ctx.fillRect(wx + 20, rowY + 2, 3, 70);
-      ctx.fillRect(wx + 2, rowY + 34, 40, 3);
+      ctx.fillRect(wx + 2, rowY + 40, 42, 3);
     }
   }
 
-  // Ground floor: Arched Roman stone porticoes — glowing Trattoria / Gelateria / Caffè windows OR Vicolo wooden arched door!
-  if (variant === 'vicolo-stone') {
-    // Narrow Italian vicolo ground floor: heavy arched walnut carriage door + warm glowing shuttered tavern window
-    ctx.fillStyle = trimColor;
-    ctx.beginPath();
-    ctx.arc(72, 422, 44, Math.PI, 0);
-    ctx.lineTo(116, 512);
-    ctx.lineTo(28, 512);
-    ctx.closePath();
-    ctx.fill();
+  // Ground floor: Authentic Indian Market Shopfront Fascia Board + Open Shop Alcove & Corrugated Metal Shutter!
+  ctx.fillStyle = isNight ? '#2a2a2c' : '#807d78';
+  ctx.fillRect(0, 368, 256, 144);
 
-    ctx.fillStyle = isNight ? '#332015' : '#5c3a24';
-    ctx.beginPath();
-    ctx.arc(72, 424, 37, Math.PI, 0);
-    ctx.lineTo(109, 512);
-    ctx.lineTo(35, 512);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(71, 388, 3, 124);
+  const fasciaBg =
+    variant === 'bazaar-cream'
+      ? '#1d4ed8'
+      : variant === 'bazaar-terracotta'
+      ? '#fef9e7'
+      : variant === 'bazaar-stone'
+      ? '#b91c1c'
+      : '#111827';
+  const fasciaFg =
+    variant === 'bazaar-cream'
+      ? '#fde047'
+      : variant === 'bazaar-terracotta'
+      ? '#b91c1c'
+      : variant === 'bazaar-stone'
+      ? '#fef08a'
+      : '#facc15';
+  const fasciaText =
+    variant === 'bazaar-cream'
+      ? 'SHREE SILVER'
+      : variant === 'bazaar-terracotta'
+      ? 'PATEL JEWELLERS'
+      : variant === 'bazaar-stone'
+      ? 'JANTA TEXTILES'
+      : 'RATHORE EMPORIUM';
 
-    // Right warm arched wine-bar / osteria window
-    ctx.fillStyle = trimColor;
-    ctx.beginPath();
-    ctx.arc(186, 426, 40, Math.PI, 0);
-    ctx.lineTo(226, 496);
-    ctx.lineTo(146, 496);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(186, 428, 33, Math.PI, 0);
-    ctx.lineTo(219, 490);
-    ctx.lineTo(153, 490);
-    ctx.closePath();
-    ctx.fill();
-    eCtx.fillStyle = isNight ? '#f59e0b' : '#b45309';
-    eCtx.beginPath();
-    eCtx.arc(186, 428, 33, Math.PI, 0);
-    eCtx.lineTo(219, 490);
-    eCtx.lineTo(153, 490);
-    eCtx.closePath();
-    eCtx.fill();
-  } else {
-    // Main piazza ground floor: Twin arched Italian storefront porticos + vintage brass café sign plaque!
-    const signLabel =
-      variant === 'tuscan-terracotta'
-        ? 'TRATTORIA'
-        : variant === 'roman-ochre'
-        ? 'GELATERIA'
-        : 'CAFFÈ ROMA';
-    const plaqueBg = variant === 'tuscan-terracotta' ? '#7f1d1d' : variant === 'roman-ochre' ? '#14532d' : '#1e293b';
-    ctx.fillStyle = plaqueBg;
-    ctx.fillRect(28, 360, 200, 32);
-    ctx.strokeStyle = '#f5d07a';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(30, 362, 196, 28);
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = 'bold 20px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(signLabel, 128, 377);
-    eCtx.fillStyle = isNight ? '#b45309' : '#451a03';
-    eCtx.fillRect(30, 362, 196, 28);
-
-    for (const ax of [70, 186]) {
-      ctx.fillStyle = trimColor;
-      ctx.beginPath();
-      ctx.arc(ax, 444, 42, Math.PI, 0);
-      ctx.lineTo(ax + 42, 512);
-      ctx.lineTo(ax - 42, 512);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath();
-      ctx.arc(ax, 446, 35, Math.PI, 0);
-      ctx.lineTo(ax + 35, 512);
-      ctx.lineTo(ax - 35, 512);
-      ctx.closePath();
-      ctx.fill();
-
-      eCtx.fillStyle = isNight ? '#fbbf24' : '#b45309';
-      eCtx.beginPath();
-      eCtx.arc(ax, 446, 35, Math.PI, 0);
-      eCtx.lineTo(ax + 35, 512);
-      eCtx.lineTo(ax - 35, 512);
-      eCtx.closePath();
-      eCtx.fill();
-
-      // Dark wrought-iron arch mullions
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(ax - 2, 412, 4, 100);
-      ctx.fillRect(ax - 35, 458, 70, 4);
-    }
+  // Painted commercial shop fascia signboard across ground-floor storefront
+  ctx.fillStyle = fasciaBg;
+  ctx.fillRect(10, 372, 236, 36);
+  ctx.strokeStyle = fasciaFg;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(13, 375, 230, 30);
+  ctx.fillStyle = fasciaFg;
+  ctx.font = 'bold 17px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(fasciaText, 128, 391);
+  if (isNight) {
+    eCtx.fillStyle = '#d97706';
+    eCtx.fillRect(14, 376, 228, 28);
   }
+
+  // Left Bay: Bright Fluorescent-Lit Open Market Shop Stall
+  ctx.fillStyle = isNight ? '#fef3c7' : '#e5dec9';
+  ctx.fillRect(18, 414, 102, 96);
+  ctx.fillStyle = isNight ? '#1f2937' : '#4a463f';
+  ctx.fillRect(24, 466, 90, 44); // shop counter & shelves
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(28, 444, 20, 18);
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(54, 444, 24, 18);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(84, 444, 22, 18);
+  eCtx.fillStyle = isNight ? '#fcd34d' : '#574a28';
+  eCtx.fillRect(22, 418, 94, 44);
+
+  // Right Bay: Ribbed Grey Corrugated Metal Roll-Down Shop Shutter
+  ctx.fillStyle = isNight ? '#333942' : '#7b828a';
+  ctx.fillRect(134, 414, 104, 96);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  for (let sy = 420; sy < 508; sy += 8) {
+    ctx.fillRect(134, sy, 104, 2);
+  }
+  ctx.fillStyle = '#1e242c';
+  ctx.fillRect(134, 414, 104, 12); // shutter roll box
 
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -2057,36 +2044,90 @@ function createCityFacadeTexture(
 }
 
 /**
- * Vintage wrought-iron hanging Italian Trattoria / Caffè / Gelateria street signboard texture
+ * Tall Projecting Vertical Indian Bazaar Shop Signboard (KENVI / SHIVAM ART / HINGLAJ / MASTER style from photo!)
  */
-function createItalianSignTexture(label: string, accentHex: string, maxAniso: number): THREE.CanvasTexture {
+function createBazaarVerticalSignTexture(
+  letters: string[],
+  bgHex: string,
+  fgHex: string,
+  borderHex: string,
+  maxAniso: number
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 160;
+  canvas.width = 128;
+  canvas.height = 384;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#fef7e6';
-  ctx.fillRect(0, 0, 256, 160);
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 12;
-  ctx.strokeRect(8, 8, 240, 144);
-  ctx.strokeStyle = '#b45309';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(20, 20, 216, 120);
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 128, 384);
 
-  // Subtle Italian green-white-red tricolor stripe accent
-  ctx.fillStyle = '#15803d';
-  ctx.fillRect(58, 34, 46, 8);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(104, 34, 48, 8);
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(152, 34, 46, 8);
+  // Subtle sun-weathered surface gradient
+  const grad = ctx.createLinearGradient(0, 0, 128, 384);
+  grad.addColorStop(0, 'rgba(255,255,255,0.10)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.16)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 384);
 
-  ctx.fillStyle = '#1c1917';
-  ctx.font = 'italic bold 32px Georgia, serif';
+  ctx.strokeStyle = borderHex;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(5, 5, 118, 374);
+
+  ctx.fillStyle = fgHex;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, 128, 92);
+  const count = Math.max(1, letters.length);
+  const padY = 34;
+  const stepY = (384 - padY * 2) / count;
+  const fontSize = Math.min(54, Math.floor(stepY * 0.78));
+  ctx.font = `900 ${fontSize}px sans-serif`;
+  for (let i = 0; i < count; i++) {
+    ctx.fillText(letters[i], 64, padY + stepY * (i + 0.5));
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/**
+ * Blue-and-White Municipal Curbside Street Board (like the iconic A.M.C. civic sign in the photo foreground!)
+ */
+function createMunicipalSignTexture(maxAniso: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#dde5ee';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(0, 0, 18, 256);
+  ctx.fillRect(238, 0, 18, 256);
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 236, 236);
+
+  // Circular civic crest emblem at top
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(128, 84, 48, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(128, 84, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(114, 68, 28, 32);
+
+  // Bold civic lettering
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('OLD CITY', 128, 166);
+  ctx.font = '900 44px sans-serif';
+  ctx.fillText('A.M.C.', 128, 214);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2562,45 +2603,97 @@ export function buildTrackScene(
     return id;
   };
 
-  const roadWidth = isGoKart ? 12.6 : isStadium ? 18.2 : isOffroad ? 14.4 : isHill ? 14.8 : 16.5;
+  const roadWidth = isCity ? 10.6 : isGoKart ? 12.6 : isStadium ? 18.2 : isOffroad ? 14.4 : isHill ? 14.8 : 16.5;
   const halfRoad = roadWidth * 0.5;
-  const kerbWidth = isOffroad ? 0.6 : isHill ? 1.65 : isGoKart ? 1.5 : 1.8;
-  // Tight barrier margins on Area 83 Off-Road & Shiradi Hill Circuit; generous side-roads on other tracks
-  const runOffWidth = isOffroad ? 1.8 : isHill ? 2.0 : isGoKart ? 3.0 : isCity ? 3.2 : isStadium ? 3.4 : 3.8;
+  const kerbWidth = isCity ? 0.45 : isOffroad ? 0.6 : isHill ? 1.65 : isGoKart ? 1.5 : 1.8;
+  // Tight narrow Indian bazaar curb margin on City Track (buildings right next to road!); compact margins on Off-Road & Hill
+  const runOffWidth = isCity ? 1.65 : isOffroad ? 1.8 : isHill ? 2.0 : isGoKart ? 3.0 : isStadium ? 3.4 : 3.8;
   const barrierOffset = halfRoad + kerbWidth + runOffWidth;
 
-  // Dynamic road & sidewalk width helpers for City Track's small-street passages
+  // Dynamic narrow Indian bazaar street helpers (consistently narrow 10.6m -> 9.3m street, buildings hugging right next to road!)
   const cityHalfRoadAt = (idx: number): number => {
     if (!isCity) return halfRoad;
     const t = getCityStreetTightness(idx, samples.length);
-    return halfRoad - t * 2.85; // 8.25m piazza boulevard -> 5.4m thrilling narrow Italian vicolo
+    return halfRoad - t * 0.65; // 5.30m narrow bazaar street -> 4.65m extra-tight old-city lane
   };
   const cityBarrierOffsetAt = (idx: number): number => {
     if (!isCity) return barrierOffset;
     const t = getCityStreetTightness(idx, samples.length);
-    return barrierOffset - t * 5.85; // 13.25m boulevard building line -> 7.4m tight vicolo palazzo line
+    return barrierOffset - t * 0.65; // 7.40m -> 6.75m building shopfront line right beside the narrow road!
   };
 
-  // Dynamic Morning / Evening / Night lighting tuned to match the vivid sunlit alpine, Shiradi Western Ghats, golden Area 83 & Italian art style
-  const skyColor = isNight ? 0x0a1328 : isEvening ? 0xd97d4a : isOffroad ? 0x62b4eb : isHill ? 0x4ca4e6 : 0x45aaf5;
-  const fogColor = isNight ? 0x0e1a36 : isEvening ? 0xe39460 : isOffroad ? 0xb7d4b4 : isHill ? 0x9ec8cc : 0x7ec5f8;
-  const fogDensity = isNight ? 0.0017 : isEvening ? 0.0011 : isOffroad ? 0.00068 : isHill ? 0.00072 : 0.00078;
-  const sunColor = isNight ? 0x9ab8f2 : isEvening ? 0xffae5e : isOffroad ? 0xffe4b0 : isHill ? 0xfff4d6 : 0xfff8e6;
-  const sunIntensity = isNight ? 1.25 : isEvening ? 2.55 : isOffroad ? 3.2 : isHill ? 3.15 : 3.05;
+  // Dynamic Morning / Evening / Night lighting tuned to match the vivid sunlit alpine, Shiradi Western Ghats, golden Area 83 & Old-City Bazaar art style
+  const skyColor = isNight
+    ? 0x0a1328
+    : isEvening
+    ? 0xd97d4a
+    : isCity
+    ? 0xebe7dc
+    : isOffroad
+    ? 0x62b4eb
+    : isHill
+    ? 0x4ca4e6
+    : 0x45aaf5;
+  const fogColor = isNight
+    ? 0x0e1a36
+    : isEvening
+    ? 0xe39460
+    : isCity
+    ? 0xe2ddd0
+    : isOffroad
+    ? 0xb7d4b4
+    : isHill
+    ? 0x9ec8cc
+    : 0x7ec5f8;
+  const fogDensity = isNight
+    ? 0.0017
+    : isEvening
+    ? 0.0011
+    : isCity
+    ? 0.00125
+    : isOffroad
+    ? 0.00068
+    : isHill
+    ? 0.00072
+    : 0.00078;
+  const sunColor = isNight
+    ? 0x9ab8f2
+    : isEvening
+    ? 0xffae5e
+    : isCity
+    ? 0xfff5e0
+    : isOffroad
+    ? 0xffe4b0
+    : isHill
+    ? 0xfff4d6
+    : 0xfff8e6;
+  const sunIntensity = isNight ? 1.25 : isEvening ? 2.55 : isCity ? 2.95 : isOffroad ? 3.2 : isHill ? 3.15 : 3.05;
   const sunPos = isNight
     ? new THREE.Vector3(-120, 120, -140)
     : isEvening
     ? new THREE.Vector3(210, 62, -165)
+    : isCity
+    ? new THREE.Vector3(110, 220, 95)
     : isOffroad
     ? new THREE.Vector3(135, 215, 145)
     : isHill
     ? new THREE.Vector3(165, 210, 125)
     : new THREE.Vector3(145, 200, 105);
-  const hemiSky = isNight ? 0x334c80 : isEvening ? 0xffd0a0 : isOffroad ? 0xffe9c2 : isHill ? 0xc4e8dc : 0x9cd8ff;
+  const hemiSky = isNight
+    ? 0x334c80
+    : isEvening
+    ? 0xffd0a0
+    : isCity
+    ? 0xf4efe2
+    : isOffroad
+    ? 0xffe9c2
+    : isHill
+    ? 0xc4e8dc
+    : 0x9cd8ff;
   const hemiGround = isCity
     ? isNight
       ? 0x26211e
-      : 0x7d6b58
+      : 0x827768
     : isOffroad
     ? isNight
       ? 0x1e2618
@@ -2816,10 +2909,10 @@ export function buildTrackScene(
 
   const groundMat = new THREE.MeshStandardMaterial({
     map: isCity ? undefined : groundTex,
-    color: isCity ? (isNight ? 0x1e293b : 0x64748b) : 0xffffff,
-    roughness: isOffroad ? 1.0 : isCity ? 0.92 : 0.94,
-    metalness: isOffroad ? 0.0 : 0.02,
-    envMapIntensity: isOffroad ? 0.0 : 0.45,
+    color: isCity ? (isNight ? 0x262421 : 0x877e71) : 0xffffff,
+    roughness: isOffroad ? 1.0 : isCity ? 0.95 : 0.94,
+    metalness: isOffroad || isCity ? 0.0 : 0.02,
+    envMapIntensity: isOffroad ? 0.0 : isCity ? 0.2 : 0.45,
     flatShading: !isCity,
   });
   const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -3041,9 +3134,9 @@ export function buildTrackScene(
     map: roadTex,
     bumpMap: dirtBumpTex,
     bumpScale: isOffroad ? 0.24 : 0,
-    roughness: isOffroad ? 1.0 : isNight ? 0.48 : 0.7,
-    metalness: isOffroad ? 0.0 : isNight ? 0.14 : 0.06,
-    envMapIntensity: isOffroad ? 0.0 : 0.85,
+    roughness: isOffroad ? 1.0 : isCity ? (isNight ? 0.65 : 0.91) : isNight ? 0.48 : 0.7,
+    metalness: isOffroad ? 0.0 : isCity ? 0.02 : isNight ? 0.14 : 0.06,
+    envMapIntensity: isOffroad ? 0.0 : isCity ? 0.22 : 0.85,
     side: THREE.DoubleSide,
   });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
@@ -3074,23 +3167,29 @@ export function buildTrackScene(
     group.add(leftKerb, rightKerb);
     disposables.push(leftKerbGeo, rightKerbGeo, kerbMat);
   } else if (isCity) {
-    // Crisp White Zebra Pedestrian Crosswalks spaced along City Avenue intersections & Small-Street entries
+    // Weathered Pale Zebra Pedestrian Crosswalks along the Indian Bazaar Street (including right ahead of start!)
     const crosswalkTex = createCrosswalkTexture(effectiveAniso);
-    const crosswalkGeo = new THREE.PlaneGeometry(1, 3.6);
+    const crosswalkGeo = new THREE.PlaneGeometry(1, 3.3);
     crosswalkGeo.rotateX(-Math.PI / 2);
     const crosswalkMat = new THREE.MeshStandardMaterial({
       map: crosswalkTex,
+      color: isNight ? 0xb5afa3 : 0xdad3c4,
       transparent: true,
-      roughness: 0.6,
+      opacity: 0.78,
+      roughness: 0.88,
+      metalness: 0.0,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    for (let i = 45; i < samples.length - 35; i += 48) {
+    const cwIndices: number[] = [5];
+    for (let i = 34; i < samples.length - 20; i += 38) {
+      if (samples[i].curvature <= 0.16) cwIndices.push(i);
+    }
+    for (const i of cwIndices) {
       const s = samples[i];
-      if (s.curvature > 0.14) continue;
       const cw = new THREE.Mesh(crosswalkGeo, crosswalkMat);
-      cw.scale.x = cityHalfRoadAt(i) * 2 - 0.6;
+      cw.scale.x = cityHalfRoadAt(i) * 2 - 0.5;
       cw.position.set(s.pos.x, s.pos.y + 0.105, s.pos.z);
       cw.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
       group.add(cw);
@@ -3098,16 +3197,12 @@ export function buildTrackScene(
     disposables.push(crosswalkTex, crosswalkGeo, crosswalkMat);
   }
 
-  // 4B. TRACK SPLIT-ROUTE DIVERSIONS ON CIRCUIT TRACKS (pure continuous dirt single-loop on Area 83 Off-Road!)
+  // 4B. TRACK SPLIT-ROUTE DIVERSIONS ON CIRCUIT TRACKS (pure continuous narrow bazaar street on City Track!)
   const diversions: TrackDiversion[] = [];
   const diversionConfigs: Record<TrackId, Array<{ start: number; len: number; rampSide?: -1 | 1; left: string; right: string }>> = {
     'offroad-track': [],
     'hill-track': [],
-    'city-track': [
-      { start: 78, len: 38, left: 'EXPRESS', right: 'STREET' },
-      { start: 286, len: 40, left: 'INNER', right: 'OUTER' },
-      { start: 454, len: 38, left: 'APEX', right: 'WIDE' },
-    ],
+    'city-track': [],
     'riverside-track': [
       { start: 84, len: 40, left: 'WOODS', right: 'RIVER' },
       { start: 306, len: 40, left: 'APEX', right: 'SWEEP' },
@@ -3719,71 +3814,6 @@ export function buildTrackScene(
       }
     }
     disposables.push(fencePostGeo, fenceRailGeo, woodFenceMat);
-  } else if (isCity) {
-    // Classic Italian Cast-Iron Street Curb Bollards tucked neatly onto the travertine sidewalk (knock-downable!)
-    const urbanPostGeo = new THREE.CylinderGeometry(0.11, 0.15, 0.96, 8);
-    urbanPostGeo.translate(0, 0.48, 0);
-    const urbanPostMat = new THREE.MeshStandardMaterial({
-      color: 0x1c2024,
-      roughness: 0.38,
-      metalness: 0.78,
-    });
-    const urbanCapGeo = new THREE.SphereGeometry(0.13, 7, 7);
-    urbanCapGeo.translate(0, 0.98, 0);
-    const urbanCapMat = new THREE.MeshStandardMaterial({
-      color: 0xd4a44c,
-      emissive: 0x92641a,
-      emissiveIntensity: isNight ? 0.55 : 0.12,
-      roughness: 0.32,
-      metalness: 0.72,
-    });
-
-    const cityPostMatrices: THREE.Matrix4[] = [];
-    const cityPostMeta: Array<{ x: number; y: number; z: number; groundY: number; sampleIdx: number }> = [];
-    for (let i = 8; i < samples.length; i += 16) {
-      // Keep narrow vicoli & flared diversion lanes open for clean high-speed city driving!
-      if (getCityStreetTightness(i, samples.length) > 0.35) continue;
-      if (diversions.some((d) => i >= d.startIdx - 10 && i <= d.endIdx + 10)) continue;
-      const s = samples[i];
-      const postLat = cityHalfRoadAt(i) + 1.18;
-      for (const side of [-1, 1]) {
-        const bx = s.pos.x + s.right.x * side * postLat;
-        const bz = s.pos.z + s.right.z * side * postLat;
-        const by = s.pos.y + 0.22;
-        dummy.position.set(bx, by, bz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        cityPostMatrices.push(dummy.matrix.clone());
-        cityPostMeta.push({ x: bx, y: by, z: bz, groundY: s.pos.y + 0.1, sampleIdx: i });
-      }
-    }
-    if (cityPostMatrices.length > 0) {
-      const postInst = new THREE.InstancedMesh(urbanPostGeo, urbanPostMat, cityPostMatrices.length);
-      const capInst = new THREE.InstancedMesh(urbanCapGeo, urbanCapMat, cityPostMatrices.length);
-      cityPostMatrices.forEach((m, idx) => {
-        postInst.setMatrixAt(idx, m);
-        capInst.setMatrixAt(idx, m);
-        const meta = cityPostMeta[idx];
-        const breakableId = registerBreakable('bollard', meta.x, meta.y, meta.z, meta.groundY, [
-          { mesh: postInst, instanceId: idx, worldMatrix: m },
-          { mesh: capInst, instanceId: idx, worldMatrix: m },
-        ]);
-        poleColliders.push({
-          x: meta.x,
-          z: meta.z,
-          radius: 0.24,
-          sampleIdx: meta.sampleIdx,
-          breakableId,
-        });
-      });
-      postInst.instanceMatrix.needsUpdate = true;
-      capInst.instanceMatrix.needsUpdate = true;
-      postInst.computeBoundingSphere();
-      capInst.computeBoundingSphere();
-      group.add(postInst, capInst);
-    }
-    disposables.push(urbanPostGeo, urbanPostMat, urbanCapGeo, urbanCapMat);
   } else if (isOffroad) {
     // Area 83 Off-Road: Interlocking Alternating RED & WHITE Concrete Jersey Barrier Blocks surrounding both sides!
     const cementTex = createCementBarrierTexture(effectiveAniso);
@@ -4375,7 +4405,7 @@ export function buildTrackScene(
     const backIdx = (samples.length - (4 + slot * 3)) % samples.length;
     const gs = samples[backIdx];
     const laneSign = slot % 2 === 0 ? -1 : 1;
-    const lat = laneSign * (isGoKart ? 2.4 : 2.9);
+    const lat = laneSign * (isCity ? 2.25 : isGoKart ? 2.4 : 2.9);
     const slotGroup = new THREE.Group();
     slotGroup.position.set(
       gs.pos.x + gs.right.x * lat,
@@ -4505,6 +4535,40 @@ export function buildTrackScene(
       podGeo,
       podMat
     );
+  } else if (isCity) {
+    // Authentic Narrow Indian Bazaar Street Overhead Welcome Banner & Slender Iron Street Arch
+    const poleGeo = new THREE.CylinderGeometry(0.14, 0.18, 8.2, 8);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x262b31, roughness: 0.56, metalness: 0.55 });
+    const spanLat = halfRoad + 1.15;
+    for (const side of [-1, 1] as const) {
+      const p = new THREE.Mesh(poleGeo, poleMat);
+      p.position.set(side * spanLat, 4.1, 0);
+      gantryGroup.add(p);
+      poleColliders.push({
+        x: startSample.pos.x + startSample.right.x * side * spanLat,
+        z: startSample.pos.z + startSample.right.z * side * spanLat,
+        radius: 0.26,
+        sampleIdx: 0,
+      });
+    }
+    const bannerGeo = new THREE.BoxGeometry(roadWidth + 2.3, 1.38, 0.22);
+    const bannerMat = new THREE.MeshStandardMaterial({
+      map: gantryBannerTex,
+      roughness: 0.52,
+      metalness: 0.08,
+      emissive: 0x18181b,
+      emissiveIntensity: isNight ? 0.55 : 0.06,
+    });
+    const banner = new THREE.Mesh(bannerGeo, [poleMat, poleMat, poleMat, poleMat, bannerMat, bannerMat]);
+    banner.position.set(0, 6.75, 0);
+    const wireBarGeo = new THREE.BoxGeometry(roadWidth + 2.5, 0.10, 0.10);
+    const wireBarTop = new THREE.Mesh(wireBarGeo, poleMat);
+    wireBarTop.position.set(0, 7.52, 0);
+    const wireBarBot = new THREE.Mesh(wireBarGeo, poleMat);
+    wireBarBot.position.set(0, 5.96, 0);
+    gantryGroup.add(banner, wireBarTop, wireBarBot);
+    group.add(gantryGroup);
+    disposables.push(poleGeo, poleMat, bannerGeo, bannerMat, wireBarGeo);
   } else {
     // Deeply anchored gantry pillars extending 2.4m below track datum so they never float on sloped/embanked starts
     const pillarGeo = new THREE.BoxGeometry(1.1, 11.0, 1.3);
@@ -4623,20 +4687,50 @@ export function buildTrackScene(
     return true;
   };
 
-  // City-aware clearance check that accounts for narrow small-street corridors vs wide downtown boulevards
+  // City-aware exact footprint clearance check: ensures NO corner of a building ever protrudes into the narrow road!
   const isClearOfCityRoad = (x: number, z: number, halfFootprint: number): boolean => {
     for (let i = 0; i < samples.length; i += 3) {
       const s = samples[i];
       const dx = s.pos.x - x;
       const dz = s.pos.z - z;
-      const localClear = cityBarrierOffsetAt(i) + halfFootprint;
+      const localClear = cityHalfRoadAt(i) + 1.75 + halfFootprint;
       if (dx * dx + dz * dz < localClear * localClear) return false;
     }
     return true;
   };
+  const isCityBoxClear = (
+    cx: number,
+    cz: number,
+    halfW: number,
+    halfD: number,
+    yaw: number,
+    curbMargin = 1.65
+  ): boolean => {
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    // Test center + 4 footprint corners against every spline sample so buildings hug tight without ever clipping road!
+    const pts: Array<[number, number]> = [
+      [cx, cz],
+      [cx + cosY * halfW + sinY * halfD, cz - sinY * halfW + cosY * halfD],
+      [cx - cosY * halfW + sinY * halfD, cz + sinY * halfW + cosY * halfD],
+      [cx + cosY * halfW - sinY * halfD, cz - sinY * halfW - cosY * halfD],
+      [cx - cosY * halfW - sinY * halfD, cz + sinY * halfW - cosY * halfD],
+    ];
+    for (let i = 0; i < samples.length; i += 2) {
+      const s = samples[i];
+      const minClear = cityHalfRoadAt(i) + curbMargin;
+      const minSq = minClear * minClear;
+      for (let p = 0; p < pts.length; p++) {
+        const dx = s.pos.x - pts[p][0];
+        const dz = s.pos.z - pts[p][1];
+        if (dx * dx + dz * dz < minSq) return false;
+      }
+    }
+    return true;
+  };
 
-  // 9. Collidable Trackside Streetlamp Poles (Ornate Cast-Iron Italian Globe Lamps on City Track; Floodlights on Night/Stadium/Go-Kart)
-  if (isNight || isGoKart || isCity || isStadium) {
+  // 9. Collidable Trackside Streetlamp Poles (Floodlights on Night/Stadium/Go-Kart; Indian utility poles built inside isCity block)
+  if ((isNight || isGoKart || isStadium) && !isCity) {
     const postGeo = isCity
       ? new THREE.CylinderGeometry(0.11, 0.24, 6.8, 8)
       : new THREE.CylinderGeometry(0.13, 0.19, 9.8, 6);
@@ -5770,50 +5864,74 @@ export function buildTrackScene(
 
   if (isCity) {
     // =========================================================================
-    // AUTHENTIC ITALIAN STREET VIEW (ROME / FLORENCE / TRASTEVERE PIAZZA & VICOLI)
-    //   1. Warm Tuscan terracotta, Roman ochre, Venetian rose & sandstone palazzos with green persiane shutters
-    //   2. Pitched terracotta barrel-tile roofs (coppi) & cream travertine cornices
-    //   3. Wrought-iron Juliet balconies with terracotta flower boxes bursting with red geraniums
-    //   4. Slanted Italian striped cafe awnings + hanging Trattoria / Gelateria / Caffe signboards
-    //   5. Retro Vespa scooters, terracotta olive/cypress planter pots, piazza bistro umbrellas
-    //   6. Warm Edison cafe string lights, Italian tricolore bunting & collidable twin-globe piazza median lamps!
+    // AUTHENTIC OLD-CITY INDIAN BAZAAR STREET CIRCUIT (MATCHING UPLOADED PHOTO!)
+    //   1. Dense multi-story flat-parapet Indian commercial buildings in weathered concrete, cream, burnt terracotta & ochre
+    //   2. Tall projecting vertical shop signboards (KENVI, SHIVAM ART, HINGLAJ, MASTER, VIKAS SILVER) & civic A.M.C. signs
+    //   3. Concrete window chajjas, metal-railed balconies, exterior AC condenser units & slanted bazaar tarp awnings
+    //   4. Parked green-and-yellow 3-wheel Auto-Rickshaws, commuter motorcycles, white utility SUVs & blue street drums
+    //   5. Crisscrossing dark overhead electrical wires & sparse festive pennant bunting against hazy warm sky!
     // =========================================================================
-    const terracottaTex = createCityFacadeTexture('tuscan-terracotta', isNight, effectiveAniso);
-    const ochreTex = createCityFacadeTexture('roman-ochre', isNight, effectiveAniso);
-    const roseTex = createCityFacadeTexture('venetian-rose', isNight, effectiveAniso);
-    const vicoloTex = createCityFacadeTexture('vicolo-stone', isNight, effectiveAniso);
-    const trattoriaSignTex = createItalianSignTexture('TRATTORIA', '#7f1d1d', effectiveAniso);
-    const gelatoSignTex = createItalianSignTexture('GELATERIA', '#15803d', effectiveAniso);
+    const creamTex = createCityFacadeTexture('bazaar-cream', isNight, effectiveAniso);
+    const terracottaTex = createCityFacadeTexture('bazaar-terracotta', isNight, effectiveAniso);
+    const stoneTex = createCityFacadeTexture('bazaar-stone', isNight, effectiveAniso);
+    const ochreTex = createCityFacadeTexture('bazaar-ochre', isNight, effectiveAniso);
+
+    const kenviSignTex = createBazaarVerticalSignTexture(['K', 'E', 'N', 'V', 'I'], '#17191d', '#d8b75c', '#4b5563', effectiveAniso);
+    const shivamSignTex = createBazaarVerticalSignTexture(['S', 'H', 'I', 'V', 'A', 'M'], '#1d4ed8', '#facc15', '#93c5fd', effectiveAniso);
+    const masterSignTex = createBazaarVerticalSignTexture(['M', 'A', 'S', 'T', 'E', 'R'], '#f8fafc', '#dc2626', '#cbd5e1', effectiveAniso);
+    const hinglajSignTex = createBazaarVerticalSignTexture(['H', 'I', 'N', 'G', 'L', 'A', 'J'], '#e8d7a6', '#7f1d1d', '#92400e', effectiveAniso);
+    const amcSignTex = createMunicipalSignTexture(effectiveAniso);
 
     const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
     unitBoxGeo.translate(0, 0.5, 0);
 
-    // Pitched Italian terracotta barrel-tile roof cap (4-sided hip roof!)
-    const pitchedRoofGeo = new THREE.ConeGeometry(0.75, 1.0, 4);
-    pitchedRoofGeo.rotateY(Math.PI / 4);
-    pitchedRoofGeo.translate(0, 0.5, 0);
+    // Rooftop stepped concrete water tank & stairhead boxes (iconic Indian flat-roof skyline!)
+    const tankGeo = new THREE.CylinderGeometry(0.95, 0.95, 1.45, 10);
+    tankGeo.translate(0, 0.725, 0);
 
-    // Slanted Italian canvas cafe awning overhanging ground-floor trattorias & gelaterias
-    const slantedAwningGeo = new THREE.BoxGeometry(2.2, 0.14, 1.0);
-    slantedAwningGeo.rotateZ(0.28);
+    // Slanted worn canvas market tarp awning overhanging ground-floor shops
+    const slantedAwningGeo = new THREE.BoxGeometry(2.15, 0.12, 1.0);
+    slantedAwningGeo.rotateZ(0.32);
 
-    // Ornate wrought-iron Juliet balcony + terracotta flower box + lush red geranium cluster!
-    const balconyFloorGeo = new THREE.BoxGeometry(1.15, 0.16, 2.5);
-    const balconyRailGeo = new THREE.BoxGeometry(0.12, 0.92, 2.46);
-    balconyRailGeo.translate(-0.5, 0.52, 0);
-    const flowerBoxGeo = new THREE.BoxGeometry(0.32, 0.28, 1.9);
-    flowerBoxGeo.translate(-0.58, 0.95, 0);
-    const geraniumGeo = new THREE.BoxGeometry(0.42, 0.34, 1.82);
-    geraniumGeo.translate(-0.62, 1.18, 0);
-    const hangingSignGeo = new THREE.BoxGeometry(0.12, 1.05, 1.65);
+    // Projecting weathered concrete balcony slab + dark iron grille railing
+    const balconyFloorGeo = new THREE.BoxGeometry(1.18, 0.18, 2.75);
+    const balconyRailGeo = new THREE.BoxGeometry(0.10, 0.96, 2.70);
+    balconyRailGeo.translate(-0.52, 0.54, 0);
 
-    const emScale = isNight ? 1.35 : isEvening ? 0.95 : 0.32;
+    // Wall-mounted boxy white exterior AC condenser unit (visible along facades in reference photo!)
+    const acUnitGeo = new THREE.BoxGeometry(0.56, 0.62, 0.92);
+    const acFanGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.08, 10);
+    acFanGeo.rotateZ(Math.PI / 2);
+    acFanGeo.translate(-0.27, 0, -0.14);
+
+    // Tall vertical projecting shop signboard + twin iron wall mounting struts!
+    const vertSignGeo = new THREE.BoxGeometry(0.16, 4.1, 1.12);
+    const vertSignSmallGeo = new THREE.BoxGeometry(0.14, 2.85, 0.95);
+    const signBracketGeo = new THREE.BoxGeometry(0.08, 0.08, 1.15);
+
+    const emScale = isNight ? 1.45 : isEvening ? 0.85 : 0.22;
+    const creamMat = new THREE.MeshStandardMaterial({
+      map: creamTex.map,
+      emissiveMap: creamTex.emissiveMap,
+      emissive: 0xffffff,
+      emissiveIntensity: emScale,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
     const terracottaMat = new THREE.MeshStandardMaterial({
       map: terracottaTex.map,
       emissiveMap: terracottaTex.emissiveMap,
       emissive: 0xffffff,
       emissiveIntensity: emScale,
-      roughness: 0.84,
+      roughness: 0.86,
+      metalness: 0.04,
+    });
+    const stoneMat = new THREE.MeshStandardMaterial({
+      map: stoneTex.map,
+      emissiveMap: stoneTex.emissiveMap,
+      emissive: 0xffffff,
+      emissiveIntensity: emScale,
+      roughness: 0.92,
       metalness: 0.04,
     });
     const ochreMat = new THREE.MeshStandardMaterial({
@@ -5821,67 +5939,70 @@ export function buildTrackScene(
       emissiveMap: ochreTex.emissiveMap,
       emissive: 0xffffff,
       emissiveIntensity: emScale,
-      roughness: 0.84,
-      metalness: 0.04,
-    });
-    const roseMat = new THREE.MeshStandardMaterial({
-      map: roseTex.map,
-      emissiveMap: roseTex.emissiveMap,
-      emissive: 0xffffff,
-      emissiveIntensity: emScale,
-      roughness: 0.84,
-      metalness: 0.04,
-    });
-    const vicoloMat = new THREE.MeshStandardMaterial({
-      map: vicoloTex.map,
-      emissiveMap: vicoloTex.emissiveMap,
-      emissive: 0xffffff,
-      emissiveIntensity: emScale,
       roughness: 0.88,
       metalness: 0.04,
     });
-    const roofTileMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x5c2d1f : 0xb34c2e,
-      roughness: 0.82,
+    const parapetMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x3b3a36 : 0xa59f94,
+      roughness: 0.92,
       metalness: 0.04,
-      flatShading: true,
     });
-    const corniceMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x4b443c : 0xebe2d2,
-      roughness: 0.84,
-      metalness: 0.04,
+    const tankMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x1e242c : 0x262d36,
+      roughness: 0.62,
+      metalness: 0.12,
     });
     const ironMat = new THREE.MeshStandardMaterial({
-      color: 0x1c2024,
-      roughness: 0.42,
-      metalness: 0.72,
+      color: 0x1c2026,
+      roughness: 0.48,
+      metalness: 0.68,
     });
-    const flowerPotMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x6b341f : 0xc25932,
-      roughness: 0.85,
-    });
-    const geraniumMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x991b1b : 0xe11d48,
-      roughness: 0.78,
+    const acBodyMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x6b7280 : 0xd6d3cb,
+      roughness: 0.64,
+      metalness: 0.18,
     });
     const awningMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.62,
-      metalness: 0.08,
+      roughness: 0.72,
+      metalness: 0.05,
     });
-    const trattoriaSignMat = new THREE.MeshStandardMaterial({
-      map: trattoriaSignTex,
-      emissiveMap: trattoriaSignTex,
+
+    const signEm = isNight ? 0.78 : isEvening ? 0.34 : 0.08;
+    const kenviMat = new THREE.MeshStandardMaterial({
+      map: kenviSignTex,
+      emissiveMap: kenviSignTex,
       emissive: 0xffe4b5,
-      emissiveIntensity: isNight ? 0.65 : isEvening ? 0.35 : 0.1,
+      emissiveIntensity: signEm,
+      roughness: 0.36,
+    });
+    const shivamMat = new THREE.MeshStandardMaterial({
+      map: shivamSignTex,
+      emissiveMap: shivamSignTex,
+      emissive: 0xbfdbfe,
+      emissiveIntensity: signEm,
+      roughness: 0.36,
+    });
+    const masterMat = new THREE.MeshStandardMaterial({
+      map: masterSignTex,
+      emissiveMap: masterSignTex,
+      emissive: 0xfef2f2,
+      emissiveIntensity: signEm,
+      roughness: 0.38,
+    });
+    const hinglajMat = new THREE.MeshStandardMaterial({
+      map: hinglajSignTex,
+      emissiveMap: hinglajSignTex,
+      emissive: 0xfef3c7,
+      emissiveIntensity: signEm,
       roughness: 0.42,
     });
-    const gelatoSignMat = new THREE.MeshStandardMaterial({
-      map: gelatoSignTex,
-      emissiveMap: gelatoSignTex,
-      emissive: 0xffe4b5,
-      emissiveIntensity: isNight ? 0.65 : isEvening ? 0.35 : 0.1,
-      roughness: 0.42,
+    const amcMat = new THREE.MeshStandardMaterial({
+      map: amcSignTex,
+      emissiveMap: amcSignTex,
+      emissive: 0xe0f2fe,
+      emissiveIntensity: isNight ? 0.45 : 0.05,
+      roughness: 0.48,
     });
 
     interface PlacedInst {
@@ -5889,19 +6010,23 @@ export function buildTrackScene(
       color?: number;
     }
 
+    const creamBlocks: PlacedInst[] = [];
     const terracottaBlocks: PlacedInst[] = [];
+    const stoneBlocks: PlacedInst[] = [];
     const ochreBlocks: PlacedInst[] = [];
-    const roseBlocks: PlacedInst[] = [];
-    const vicoloBlocks: PlacedInst[] = [];
-    const roofs: PlacedInst[] = [];
-    const cornices: PlacedInst[] = [];
+    const parapets: PlacedInst[] = [];
+    const waterTanks: PlacedInst[] = [];
     const balconies: PlacedInst[] = [];
+    const acUnits: PlacedInst[] = [];
     const awnings: PlacedInst[] = [];
-    const trattoriaSigns: PlacedInst[] = [];
-    const gelatoSigns: PlacedInst[] = [];
+    const kenviSigns: PlacedInst[] = [];
+    const shivamSigns: PlacedInst[] = [];
+    const masterSigns: PlacedInst[] = [];
+    const hinglajSigns: PlacedInst[] = [];
+    const signBrackets: PlacedInst[] = [];
 
-    const italianTints = [0xffffff, 0xfaefe2, 0xf7e6d6, 0xfff5e8, 0xf2dfcf];
-    const awningColors = [0x991b1b, 0x166534, 0xb45309, 0x1e3a5f, 0x7f1d1d, 0xd97706];
+    const bazaarTints = [0xffffff, 0xf6efe2, 0xeee8dc, 0xfaf3e6, 0xe8e4da];
+    const awningColors = [0x991b1b, 0x1d4ed8, 0xb45309, 0x374151, 0x15803d, 0x7c2d12, 0x6b7280];
 
     const pushBox = (
       list: PlacedInst[],
@@ -5921,49 +6046,53 @@ export function buildTrackScene(
       list.push({ matrix: dummy.matrix.clone(), color });
     };
 
-    // Row 1: Shoulder-to-Shoulder 3-4 Story Italian Palazzos on Piazza Avenues & Picturesque 2-3 Story Vicolo Houses!
+    // Row 1: Continuous Shoulder-to-Shoulder 3-5 Story Indian Bazaar Shopfronts right next to the narrow street!
     let streetCounter = 0;
-    for (let i = 6; i < samples.length - 6; i += 9) {
+    for (let i = 0; i < samples.length; i += 3) {
       const s = samples[i];
-      const tightness = getCityStreetTightness(i, samples.length);
-      const isNarrow = tightness > 0.35;
       const yaw = Math.atan2(s.tangent.x, s.tangent.z);
       const localBarrier = cityBarrierOffsetAt(i);
 
       for (const side of [-1, 1]) {
         streetCounter++;
-        const bw = isNarrow ? 7.4 + rand() * 2.4 : 9.8 + rand() * 3.4;
-        const bd = isNarrow ? 9.0 + rand() * 2.4 : 10.8 + rand() * 3.0;
-        const setBack = isNarrow ? 0.65 : 2.35;
-        const dist = localBarrier + setBack + bw * 0.5;
-        const bx = s.pos.x + s.right.x * side * dist;
-        const bz = s.pos.z + s.right.z * side * dist;
-        const halfDiag = Math.hypot(bw * 0.5, bd * 0.5);
-        if (!isClearOfCityRoad(bx, bz, halfDiag - (isNarrow ? 0.35 : 0.15))) continue;
+        const bw = 7.4 + rand() * 2.4;
+        const bd = 10.8 + rand() * 1.8; // Slightly wider than 3-sample arc (~10.4m) so shopfronts meet seamlessly!
+        const baseSetBack = -0.15 + rand() * 0.48; // Organic Indian old-city irregular building frontage!
+
+        // Try hugging tight to the curb; on sharp inner corners step back gently rather than leaving an empty gap!
+        let placed = false;
+        let bx = 0;
+        let bz = 0;
+        let dist = 0;
+        for (const extraBack of [0, 1.1, 2.3, 3.6]) {
+          dist = localBarrier + baseSetBack + extraBack + bw * 0.5;
+          bx = s.pos.x + s.right.x * side * dist;
+          bz = s.pos.z + s.right.z * side * dist;
+          if (isCityBoxClear(bx, bz, bw * 0.5, bd * 0.5, yaw, 1.55)) {
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) continue;
 
         const frontX = bx - s.right.x * side * (bw * 0.5);
         const frontZ = bz - s.right.z * side * (bw * 0.5);
-        // Local -X points TOWARD the street on BOTH sides (side=-1 -> yaw, side=+1 -> yaw+PI)
+        // Local -X points TOWARD the street on BOTH sides
         const faceYaw = side === -1 ? yaw : yaw + Math.PI;
 
-        const bh = isNarrow ? 8.8 + rand() * 4.2 : 11.2 + rand() * 5.8;
+        // Varied jagged old-city roofline (3 to 5 stories, towering closely over the narrow bazaar street!)
+        const bh = 10.4 + rand() * 9.2;
         const roll = streetCounter % 4;
-        const targetList = isNarrow
-          ? roll === 0
-            ? terracottaBlocks
+        const targetList =
+          roll === 0
+            ? creamBlocks
             : roll === 1
-            ? ochreBlocks
-            : vicoloBlocks
-          : roll === 0
-          ? terracottaBlocks
-          : roll === 1
-          ? ochreBlocks
-          : roll === 2
-          ? roseBlocks
-          : vicoloBlocks;
+            ? stoneBlocks
+            : roll === 2
+            ? terracottaBlocks
+            : ochreBlocks;
 
-        pushBox(targetList, bx, 0.18, bz, yaw, bw, bh, bd, italianTints[streetCounter % italianTints.length]);
-        // Register every Italian palazzo / vicolo house as a solid building blocker!
+        pushBox(targetList, bx, 0.16, bz, yaw, bw, bh, bd, bazaarTints[streetCounter % bazaarTints.length]);
         boxColliders.push({
           x: bx,
           z: bz,
@@ -5973,87 +6102,111 @@ export function buildTrackScene(
           sinYaw: Math.sin(yaw),
           sampleIdx: i,
         });
-        // Cream travertine roof cornice eaves + warm terracotta barrel-tile pitched hip roof!
-        pushBox(cornices, bx, 0.18 + bh, bz, yaw, bw * 1.05, 0.42, bd * 1.05);
-        pushBox(roofs, bx, 0.58 + bh, bz, yaw, bw * 1.02, 2.3 + rand() * 1.1, bd * 1.02);
 
-        // Wrought-iron Juliet balcony with red geranium flower box overlooking the street!
-        const balX = frontX - s.right.x * side * 0.52;
-        const balZ = frontZ - s.right.z * side * 0.52;
-        pushBox(balconies, balX, 5.4, balZ, faceYaw, 1, 1, 1);
-        if (bh > 11.8 && streetCounter % 2 === 0) {
-          pushBox(balconies, balX, 9.2, balZ, faceYaw, 1, 1, 1);
-        }
-
-        // Slanted burgundy / forest-green / ochre Italian cafe canopy awning over ground-floor arches
-        const awnX = frontX - s.right.x * side * 0.96;
-        const awnZ = frontZ - s.right.z * side * 0.96;
-        pushBox(
-          awnings,
-          awnX,
-          3.65,
-          awnZ,
-          faceYaw,
-          1,
-          1,
-          bd * 0.78,
-          awningColors[streetCounter % awningColors.length]
-        );
-
-        // Vintage hanging wrought-iron Trattoria / Gelateria street signboard facing oncoming traffic
+        // Flat Indian concrete terrace parapet rim + black rooftop water tank!
+        pushBox(parapets, bx, 0.16 + bh, bz, yaw, bw * 1.03, 0.85, bd * 1.03);
         if (streetCounter % 3 === 0) {
-          const signX = frontX - s.right.x * side * 1.18;
-          const signZ = frontZ - s.right.z * side * 1.18;
           pushBox(
-            streetCounter % 6 === 0 ? trattoriaSigns : gelatoSigns,
-            signX,
-            4.35,
-            signZ,
-            faceYaw + Math.PI * 0.5,
+            waterTanks,
+            bx + s.right.x * side * (bw * 0.14),
+            0.98 + bh,
+            bz + s.right.z * side * (bw * 0.14),
+            yaw,
             1,
             1,
             1
           );
         }
+
+        // Projecting weathered concrete balcony with dark metal railing overhanging the footpath
+        const balX = frontX - s.right.x * side * 0.48;
+        const balZ = frontZ - s.right.z * side * 0.48;
+        pushBox(balconies, balX, 5.1, balZ, faceYaw, 1, 1, 1);
+        if (bh > 12.6 && streetCounter % 2 === 0) {
+          pushBox(balconies, balX, 8.8, balZ, faceYaw, 1, 1, 1);
+        }
+
+        // Exterior wall-mounted boxy white AC condenser unit on 1st/2nd floor facade
+        if (streetCounter % 2 === 0) {
+          const acX = frontX - s.right.x * side * 0.26 + s.tangent.x * 2.2;
+          const acZ = frontZ - s.right.z * side * 0.26 + s.tangent.z * 2.2;
+          pushBox(acUnits, acX, 4.15, acZ, faceYaw, 1, 1, 1);
+        }
+
+        // Worn market shopfront tarp/corrugated awning overhanging the narrow sidewalk right beside the road!
+        const awnX = frontX - s.right.x * side * 0.82;
+        const awnZ = frontZ - s.right.z * side * 0.82;
+        pushBox(
+          awnings,
+          awnX,
+          3.48,
+          awnZ,
+          faceYaw,
+          0.82,
+          1,
+          bd * 0.84,
+          awningColors[streetCounter % awningColors.length]
+        );
+
+        // Dense Layered Tall Projecting Vertical Indian Bazaar Shop Signboards (KENVI / SHIVAM / MASTER / HINGLAJ!)
+        const signOut = 0.88 + (streetCounter % 3) * 0.22;
+        const signY = 5.4 + (streetCounter % 4) * 1.35;
+        const tanOff = streetCounter % 2 === 0 ? -1.8 : 1.8;
+        const signX = frontX - s.right.x * side * signOut + s.tangent.x * tanOff;
+        const signZ = frontZ - s.right.z * side * signOut + s.tangent.z * tanOff;
+        const signYaw = faceYaw + Math.PI * 0.5;
+        const signType = streetCounter % 4;
+        const signList =
+          signType === 0
+            ? kenviSigns
+            : signType === 1
+            ? shivamSigns
+            : signType === 2
+            ? masterSigns
+            : hinglajSigns;
+        pushBox(signList, signX, signY, signZ, signYaw, 1, 1, 1);
+        const brkX = frontX - s.right.x * side * (signOut * 0.5) + s.tangent.x * tanOff;
+        const brkZ = frontZ - s.right.z * side * (signOut * 0.5) + s.tangent.z * tanOff;
+        pushBox(signBrackets, brkX, signY + 0.85, brkZ, signYaw, 1, 1, 1);
+        pushBox(signBrackets, brkX, signY - 0.85, brkZ, signYaw, 1, 1, 1);
+
+        // Secondary smaller lower/upper projecting signboard on alternating shops (iconic layered market clutter!)
+        if (streetCounter % 3 !== 0) {
+          const s2Out = 0.72 + ((streetCounter + 1) % 2) * 0.24;
+          const s2Y = signY > 7.0 ? 4.35 : 8.6;
+          const s2Tan = -tanOff * 0.9;
+          const s2X = frontX - s.right.x * side * s2Out + s.tangent.x * s2Tan;
+          const s2Z = frontZ - s.right.z * side * s2Out + s.tangent.z * s2Tan;
+          const s2List = (streetCounter + 2) % 4 === 2 ? masterSigns : (streetCounter + 1) % 2 === 0 ? shivamSigns : hinglajSigns;
+          pushBox(s2List, s2X, s2Y, s2Z, signYaw, 0.85, 0.82, 0.85);
+        }
       }
     }
 
-    // Row 2: Historic 4-6 Story Italian Town Skyline with terracotta tile roofs behind the palazzos
-    for (let tries = 0; tries < 420; tries++) {
+    // Row 2: Tight Dense Multi-Story Old-City Skyline packed immediately behind the main bazaar street
+    for (let tries = 0; tries < 520; tries++) {
       const sIdx = Math.floor(rand() * samples.length);
       const s = samples[sIdx];
       const side = rand() > 0.5 ? 1 : -1;
-      const dist = barrierOffset + 20 + rand() * 56;
-      const bx = s.pos.x + s.right.x * side * dist + (rand() - 0.5) * 12;
-      const bz = s.pos.z + s.right.z * side * dist + (rand() - 0.5) * 12;
-      const bw = 11 + rand() * 10;
-      const bd = 11 + rand() * 10;
-      if (!isClearOfCityRoad(bx, bz, Math.max(bw, bd) * 0.72 + 10)) continue;
+      const dist = barrierOffset + 11.5 + rand() * 44;
+      const bx = s.pos.x + s.right.x * side * dist + (rand() - 0.5) * 10;
+      const bz = s.pos.z + s.right.z * side * dist + (rand() - 0.5) * 10;
+      const bw = 9.5 + rand() * 9.5;
+      const bd = 9.5 + rand() * 9.5;
+      if (!isClearOfCityRoad(bx, bz, Math.max(bw, bd) * 0.62 + 5.5)) continue;
 
       const yaw = Math.atan2(s.tangent.x, s.tangent.z);
-      const bh = 14 + rand() * 14;
+      const bh = 13.5 + rand() * 14.5;
       const list =
         tries % 4 === 0
-          ? terracottaBlocks
+          ? creamBlocks
           : tries % 4 === 1
-          ? ochreBlocks
+          ? stoneBlocks
           : tries % 4 === 2
-          ? roseBlocks
-          : vicoloBlocks;
-      pushBox(list, bx, -0.02, bz, yaw, bw, bh, bd, italianTints[tries % italianTints.length]);
-      if (dist < barrierOffset + 32) {
-        boxColliders.push({
-          x: bx,
-          z: bz,
-          halfW: bw * 0.5,
-          halfD: bd * 0.5,
-          cosYaw: Math.cos(yaw),
-          sinYaw: Math.sin(yaw),
-          sampleIdx: sIdx,
-        });
-      }
-      pushBox(cornices, bx, bh - 0.02, bz, yaw, bw * 1.04, 0.45, bd * 1.04);
-      pushBox(roofs, bx, bh + 0.4, bz, yaw, bw * 1.0, 2.8 + rand() * 1.4, bd * 1.0);
+          ? terracottaBlocks
+          : ochreBlocks;
+      pushBox(list, bx, -0.02, bz, yaw, bw, bh, bd, bazaarTints[tries % bazaarTints.length]);
+      pushBox(parapets, bx, bh - 0.02, bz, yaw, bw * 1.02, 0.9, bd * 1.02);
     }
 
     const addInstBatch = (
@@ -6077,268 +6230,342 @@ export function buildTrackScene(
       group.add(inst);
     };
 
+    addInstBatch(unitBoxGeo, creamMat, creamBlocks, true);
     addInstBatch(unitBoxGeo, terracottaMat, terracottaBlocks, true);
+    addInstBatch(unitBoxGeo, stoneMat, stoneBlocks, true);
     addInstBatch(unitBoxGeo, ochreMat, ochreBlocks, true);
-    addInstBatch(unitBoxGeo, roseMat, roseBlocks, true);
-    addInstBatch(unitBoxGeo, vicoloMat, vicoloBlocks, true);
-    addInstBatch(unitBoxGeo, corniceMat, cornices, false);
-    addInstBatch(pitchedRoofGeo, roofTileMat, roofs, false);
-    addInstBatch(balconyFloorGeo, corniceMat, balconies, false);
+    addInstBatch(unitBoxGeo, parapetMat, parapets, false);
+    addInstBatch(tankGeo, tankMat, waterTanks, false);
+    addInstBatch(balconyFloorGeo, parapetMat, balconies, false);
     addInstBatch(balconyRailGeo, ironMat, balconies, false);
-    addInstBatch(flowerBoxGeo, flowerPotMat, balconies, false);
-    addInstBatch(geraniumGeo, geraniumMat, balconies, false);
+    addInstBatch(acUnitGeo, acBodyMat, acUnits, false);
+    addInstBatch(acFanGeo, ironMat, acUnits, false);
     addInstBatch(slantedAwningGeo, awningMat, awnings, true);
-    addInstBatch(hangingSignGeo, trattoriaSignMat, trattoriaSigns, false);
-    addInstBatch(hangingSignGeo, gelatoSignMat, gelatoSigns, false);
+    addInstBatch(vertSignGeo, kenviMat, kenviSigns, false);
+    addInstBatch(vertSignGeo, shivamMat, shivamSigns, false);
+    addInstBatch(vertSignSmallGeo, masterMat, masterSigns, false);
+    addInstBatch(vertSignGeo, hinglajMat, hinglajSigns, false);
+    addInstBatch(signBracketGeo, ironMat, signBrackets, false);
 
     // =========================================================================
-    // ITALIAN STREET PROPS (STRICTLY ON PIAZZA SIDEWALKS OUTSIDE ROAD BORDERS!)
-    // - Classic Retro Italian Vespa Scooters in mint, red, cream & sky blue
-    // - Terracotta Olive & Mediterranean Cypress Planter Pots
-    // - Outdoor Trattoria Cafe Umbrellas on Wide Piazzas
+    // AUTHENTIC INDIAN STREET-SIDE PROPS & PARKED VEHICLES (TUCKED ALONG NARROW CURBS!)
+    // - Iconic Green-and-Yellow 3-Wheel Auto-Rickshaws
+    // - Parked Black/Colored Commuter Motorcycles (right beside curbs like photo!)
+    // - Boxy White Indian Utility SUVs (with rear-mounted spare tire!)
+    // - Municipal A.M.C. Street Pole Signboards & Blue Plastic Market Drums
     // =========================================================================
-    const vespaBodyGeo = new THREE.BoxGeometry(0.56, 0.56, 1.52);
-    vespaBodyGeo.translate(0, 0.44, 0);
-    const vespaShieldGeo = new THREE.BoxGeometry(0.58, 0.62, 0.22);
-    vespaShieldGeo.translate(0, 0.66, 0.56);
-    const vespaSeatGeo = new THREE.BoxGeometry(0.46, 0.15, 0.76);
-    vespaSeatGeo.translate(0, 0.79, -0.18);
-    // Front & rear rubber scooter wheels resting flush at y = 0 on the sidewalk!
-    const vespaWheelGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.16, 10);
-    vespaWheelGeo.rotateZ(Math.PI / 2);
-    const vespaFrontWheelGeo = vespaWheelGeo.clone();
-    vespaFrontWheelGeo.translate(0, 0.22, 0.52);
-    const vespaRearWheelGeo = vespaWheelGeo.clone();
-    vespaRearWheelGeo.translate(0, 0.22, -0.52);
-    const vespaWheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.88 });
-    const vespaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.22 });
-    const leatherSeatMat = new THREE.MeshStandardMaterial({ color: 0x5c341d, roughness: 0.78 });
 
-    const vespaItems: PlacedInst[] = [];
-    const vespaPalette = [0xdc2626, 0x6ee7b7, 0xfef3c7, 0x38bdf8, 0xf59e0b, 0xf8fafc];
-    for (let i = 16; i < samples.length - 12; i += 16) {
-      if (diversions.some((d) => i >= d.startIdx - 10 && i <= d.endIdx + 10)) continue;
-      if (getCityStreetTightness(i, samples.length) > 0.35) continue;
+    // 1. Iconic Green & Yellow 3-Wheel Auto-Rickshaws tucked neatly along the shopfront curb!
+    const autoBodyGeo = new THREE.BoxGeometry(1.18, 0.70, 2.25);
+    autoBodyGeo.translate(0, 0.58, -0.04);
+    const autoNoseGeo = new THREE.BoxGeometry(1.0, 0.76, 0.40);
+    autoNoseGeo.translate(0, 0.62, 1.08);
+    const autoRoofGeo = new THREE.BoxGeometry(1.20, 0.64, 1.90);
+    autoRoofGeo.translate(0, 1.24, -0.14);
+    const autoGlassGeo = new THREE.BoxGeometry(0.98, 0.50, 0.14);
+    autoGlassGeo.translate(0, 1.20, 0.92);
+    const autoWheelGeo = new THREE.CylinderGeometry(0.23, 0.23, 0.16, 10);
+    autoWheelGeo.rotateZ(Math.PI / 2);
+    const autoWheelFGeo = autoWheelGeo.clone();
+    autoWheelFGeo.translate(0, 0.23, 0.98);
+    const autoWheelRLGeo = autoWheelGeo.clone();
+    autoWheelRLGeo.translate(-0.52, 0.23, -0.78);
+    const autoWheelRRGeo = autoWheelGeo.clone();
+    autoWheelRRGeo.translate(0.52, 0.23, -0.78);
+
+    const autoGreenMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x115e38 : 0x15803d,
+      roughness: 0.36,
+      metalness: 0.24,
+    });
+    const autoYellowMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0xb48212 : 0xfacc15,
+      roughness: 0.42,
+      metalness: 0.12,
+    });
+    const vehicleGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.16,
+      metalness: 0.55,
+    });
+    const vehicleTireMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.88 });
+
+    const autoItems: PlacedInst[] = [];
+    for (let i = 16; i < samples.length - 12; i += 28) {
       const s = samples[i];
-      const side = (i % 32 === 16 ? 1 : -1) as -1 | 1;
-      const lat = cityHalfRoadAt(i) + 2.35;
-      const yaw = Math.atan2(s.tangent.x, s.tangent.z) + side * 0.52;
-      const vx = s.pos.x + s.right.x * side * lat;
-      const vz = s.pos.z + s.right.z * side * lat;
-      pushBox(
-        vespaItems,
-        vx,
-        0.21,
-        vz,
-        yaw,
-        1,
-        1,
-        1,
-        vespaPalette[i % vespaPalette.length]
-      );
+      if (s.curvature > 0.22) continue;
+      const side = (i % 56 === 16 ? 1 : -1) as -1 | 1;
+      const lat = cityHalfRoadAt(i) + 1.15;
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z) + (i % 4 === 0 ? 0 : Math.PI);
+      const ax = s.pos.x + s.right.x * side * lat;
+      const az = s.pos.z + s.right.z * side * lat;
+      pushBox(autoItems, ax, 0.20, az, yaw, 1, 1, 1);
       boxColliders.push({
-        x: vx,
-        z: vz,
-        halfW: 0.38,
-        halfD: 0.82,
+        x: ax,
+        z: az,
+        halfW: 0.64,
+        halfD: 1.22,
         cosYaw: Math.cos(yaw),
         sinYaw: Math.sin(yaw),
         sampleIdx: i,
       });
     }
-    if (vespaItems.length > 0) {
-      addInstBatch(vespaBodyGeo, vespaMat, vespaItems, true);
-      addInstBatch(vespaShieldGeo, vespaMat, vespaItems, true);
-      addInstBatch(vespaSeatGeo, leatherSeatMat, vespaItems, false);
-      addInstBatch(vespaFrontWheelGeo, vespaWheelMat, vespaItems, false);
-      addInstBatch(vespaRearWheelGeo, vespaWheelMat, vespaItems, false);
+    if (autoItems.length > 0) {
+      addInstBatch(autoBodyGeo, autoGreenMat, autoItems, false);
+      addInstBatch(autoNoseGeo, autoGreenMat, autoItems, false);
+      addInstBatch(autoRoofGeo, autoYellowMat, autoItems, false);
+      addInstBatch(autoGlassGeo, vehicleGlassMat, autoItems, false);
+      addInstBatch(autoWheelFGeo, vehicleTireMat, autoItems, false);
+      addInstBatch(autoWheelRLGeo, vehicleTireMat, autoItems, false);
+      addInstBatch(autoWheelRRGeo, vehicleTireMat, autoItems, false);
     }
-    disposables.push(vespaWheelGeo, vespaFrontWheelGeo, vespaRearWheelGeo, vespaWheelMat);
 
-    // Terracotta Planter Pots with Slender Mediterranean Cypress / Olive Trees along the piazza sidewalks (movable!)
-    const potGeo = new THREE.CylinderGeometry(0.42, 0.30, 0.65, 8);
-    potGeo.translate(0, 0.32, 0);
-    const cypressGeo = new THREE.ConeGeometry(0.62, 3.1, 7);
-    cypressGeo.translate(0, 2.05, 0);
-    const cypressMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x163824 : 0x2f6b36,
-      roughness: 0.85,
-      flatShading: true,
-    });
-    const potItems: PlacedInst[] = [];
-    const potMeta: Array<{ x: number; y: number; z: number; groundY: number; sampleIdx: number }> = [];
-    for (let i = 10; i < samples.length - 8; i += 14) {
-      if (getCityStreetTightness(i, samples.length) > 0.35) continue;
-      if (diversions.some((d) => i >= d.startIdx - 10 && i <= d.endIdx + 10)) continue;
+    // 2. Parked Commuter Motorcycles & Scooters angled along the narrow curb (just like foreground right of photo!)
+    const bikeFrameGeo = new THREE.BoxGeometry(0.32, 0.44, 1.54);
+    bikeFrameGeo.translate(0, 0.56, 0);
+    const bikeTankGeo = new THREE.BoxGeometry(0.36, 0.26, 0.56);
+    bikeTankGeo.translate(0, 0.84, 0.22);
+    const bikeSeatGeo = new THREE.BoxGeometry(0.34, 0.14, 0.70);
+    bikeSeatGeo.translate(0, 0.78, -0.34);
+    const bikeHandleGeo = new THREE.BoxGeometry(0.74, 0.08, 0.10);
+    bikeHandleGeo.translate(0, 1.02, 0.54);
+    const bikeWheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.14, 10);
+    bikeWheelGeo.rotateZ(Math.PI / 2);
+    const bikeFrontWheelGeo = bikeWheelGeo.clone();
+    bikeFrontWheelGeo.translate(0, 0.28, 0.60);
+    const bikeRearWheelGeo = bikeWheelGeo.clone();
+    bikeRearWheelGeo.translate(0, 0.28, -0.60);
+    const bikeTankMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.35 });
+    const bikeDarkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.74, metalness: 0.25 });
+
+    const bikeItems: PlacedInst[] = [];
+    const bikePalette = [0x17191e, 0x1e293b, 0x991b1b, 0x334155, 0x1d4ed8, 0xd4d4d8];
+    for (let i = 7; i < samples.length - 8; i += 12) {
       const s = samples[i];
-      const side = (i % 28 === 10 ? -1 : 1) as -1 | 1;
-      const lat = cityHalfRoadAt(i) + 3.45;
+      if (s.curvature > 0.24) continue;
+      const side = (i % 24 === 7 ? 1 : -1) as -1 | 1;
+      const lat = cityHalfRoadAt(i) + 1.02;
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z) + side * 0.52;
+      const bx = s.pos.x + s.right.x * side * lat;
+      const bz = s.pos.z + s.right.z * side * lat;
+      pushBox(bikeItems, bx, 0.20, bz, yaw, 1, 1, 1, bikePalette[i % bikePalette.length]);
+      boxColliders.push({
+        x: bx,
+        z: bz,
+        halfW: 0.34,
+        halfD: 0.86,
+        cosYaw: Math.cos(yaw),
+        sinYaw: Math.sin(yaw),
+        sampleIdx: i,
+      });
+    }
+    if (bikeItems.length > 0) {
+      addInstBatch(bikeFrameGeo, bikeDarkMat, bikeItems, false);
+      addInstBatch(bikeTankGeo, bikeTankMat, bikeItems, true);
+      addInstBatch(bikeSeatGeo, bikeDarkMat, bikeItems, false);
+      addInstBatch(bikeHandleGeo, ironMat, bikeItems, false);
+      addInstBatch(bikeFrontWheelGeo, vehicleTireMat, bikeItems, false);
+      addInstBatch(bikeRearWheelGeo, vehicleTireMat, bikeItems, false);
+    }
+
+    // 3. Occasional Boxy White Indian Utility SUV (with rear spare tire, matching the photo!) tucked along straight curbs
+    const suvLowerGeo = new THREE.BoxGeometry(1.68, 0.80, 3.65);
+    suvLowerGeo.translate(0, 0.70, 0);
+    const suvCabinGeo = new THREE.BoxGeometry(1.58, 0.74, 2.38);
+    suvCabinGeo.translate(0, 1.44, -0.32);
+    const suvGlassGeo = new THREE.BoxGeometry(1.61, 0.54, 2.24);
+    suvGlassGeo.translate(0, 1.44, -0.32);
+    const suvSpareGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.20, 12);
+    suvSpareGeo.rotateX(Math.PI / 2);
+    suvSpareGeo.translate(0, 1.00, -1.88);
+    const suvWhiteMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x9ca3af : 0xe8e6df,
+      roughness: 0.42,
+      metalness: 0.16,
+    });
+    const suvItems: PlacedInst[] = [];
+    for (let i = 14; i < samples.length - 24; i += 54) {
+      const s = samples[i];
+      if (s.curvature > 0.16) continue;
+      const side = (i % 108 === 14 ? -1 : 1) as -1 | 1;
+      const lat = cityHalfRoadAt(i) + 1.32;
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+      const sx = s.pos.x + s.right.x * side * lat;
+      const sz = s.pos.z + s.right.z * side * lat;
+      pushBox(suvItems, sx, 0.20, sz, yaw, 1, 1, 1);
+      boxColliders.push({
+        x: sx,
+        z: sz,
+        halfW: 0.88,
+        halfD: 1.92,
+        cosYaw: Math.cos(yaw),
+        sinYaw: Math.sin(yaw),
+        sampleIdx: i,
+      });
+    }
+    if (suvItems.length > 0) {
+      addInstBatch(suvLowerGeo, suvWhiteMat, suvItems, false);
+      addInstBatch(suvCabinGeo, suvWhiteMat, suvItems, false);
+      addInstBatch(suvGlassGeo, vehicleGlassMat, suvItems, false);
+      addInstBatch(suvSpareGeo, vehicleTireMat, suvItems, false);
+    }
+
+    // 4. Municipal A.M.C. Curbside Pole Signboards & Blue Plastic Market Drums (knock-downable!)
+    const amcPoleGeo = new THREE.CylinderGeometry(0.055, 0.07, 2.30, 6);
+    amcPoleGeo.translate(0, 1.15, 0);
+    const amcBoardGeo = new THREE.BoxGeometry(1.12, 1.12, 0.08);
+    amcBoardGeo.translate(0, 2.28, 0);
+    const drumGeo = new THREE.CylinderGeometry(0.30, 0.28, 0.86, 10);
+    drumGeo.translate(0, 0.43, 0);
+    const drumBlueMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x1e3a8a : 0x1d4ed8,
+      roughness: 0.52,
+      metalness: 0.08,
+    });
+
+    const amcItems: PlacedInst[] = [];
+    const amcMeta: Array<{ x: number; y: number; z: number; groundY: number; sampleIdx: number }> = [];
+    const drumItems: PlacedInst[] = [];
+    const drumMeta: Array<{ x: number; y: number; z: number; groundY: number; sampleIdx: number }> = [];
+
+    for (let i = 4; i < samples.length - 10; i += 22) {
+      const s = samples[i];
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+      const side = (i % 44 === 4 ? -1 : 1) as -1 | 1;
+      const lat = cityHalfRoadAt(i) + 0.88;
       const px = s.pos.x + s.right.x * side * lat;
       const pz = s.pos.z + s.right.z * side * lat;
-      pushBox(potItems, px, 0.22, pz, 0, 1, 1, 1);
-      potMeta.push({ x: px, y: 0.22, z: pz, groundY: s.pos.y + 0.1, sampleIdx: i });
+      pushBox(amcItems, px, 0.21, pz, yaw, 1, 1, 1);
+      amcMeta.push({ x: px, y: 0.21, z: pz, groundY: s.pos.y + 0.1, sampleIdx: i });
+
+      // Pair a blue plastic market drum tucked beside the opposite shopfront step
+      const dLat = cityHalfRoadAt(i) + 1.38;
+      const dx = s.pos.x - s.right.x * side * dLat;
+      const dz = s.pos.z - s.right.z * side * dLat;
+      pushBox(drumItems, dx, 0.21, dz, 0, 1, 1, 1);
+      drumMeta.push({ x: dx, y: 0.21, z: dz, groundY: s.pos.y + 0.1, sampleIdx: i });
     }
-    if (potItems.length > 0) {
-      const cypressPotInst = new THREE.InstancedMesh(potGeo, flowerPotMat, potItems.length);
-      const cypressTreeInst = new THREE.InstancedMesh(cypressGeo, cypressMat, potItems.length);
-      for (let pIdx = 0; pIdx < potItems.length; pIdx++) {
-        const item = potItems[pIdx];
-        const meta = potMeta[pIdx];
-        cypressPotInst.setMatrixAt(pIdx, item.matrix);
-        cypressTreeInst.setMatrixAt(pIdx, item.matrix);
-        const breakableId = registerBreakable('tree', meta.x, meta.y, meta.z, meta.groundY, [
-          { mesh: cypressPotInst, instanceId: pIdx, worldMatrix: item.matrix },
-          { mesh: cypressTreeInst, instanceId: pIdx, worldMatrix: item.matrix },
+    if (amcItems.length > 0) {
+      const amcPoleInst = new THREE.InstancedMesh(amcPoleGeo, ironMat, amcItems.length);
+      const amcBoardInst = new THREE.InstancedMesh(amcBoardGeo, amcMat, amcItems.length);
+      for (let idx = 0; idx < amcItems.length; idx++) {
+        const item = amcItems[idx];
+        const meta = amcMeta[idx];
+        amcPoleInst.setMatrixAt(idx, item.matrix);
+        amcBoardInst.setMatrixAt(idx, item.matrix);
+        const breakableId = registerBreakable('pole', meta.x, meta.y, meta.z, meta.groundY, [
+          { mesh: amcPoleInst, instanceId: idx, worldMatrix: item.matrix },
+          { mesh: amcBoardInst, instanceId: idx, worldMatrix: item.matrix },
         ]);
         poleColliders.push({
           x: meta.x,
           z: meta.z,
-          radius: 0.48,
+          radius: 0.24,
           sampleIdx: meta.sampleIdx,
           breakableId,
         });
       }
-      cypressPotInst.instanceMatrix.needsUpdate = true;
-      cypressTreeInst.instanceMatrix.needsUpdate = true;
-      cypressPotInst.computeBoundingSphere();
-      cypressTreeInst.computeBoundingSphere();
-      group.add(cypressPotInst, cypressTreeInst);
+      amcPoleInst.instanceMatrix.needsUpdate = true;
+      amcBoardInst.instanceMatrix.needsUpdate = true;
+      amcPoleInst.computeBoundingSphere();
+      amcBoardInst.computeBoundingSphere();
+      group.add(amcPoleInst, amcBoardInst);
     }
-
-    // Outdoor Trattoria Cafe Umbrellas tucked along wide Italian piazzas
-    const umbPoleGeo = new THREE.CylinderGeometry(0.05, 0.05, 2.5, 6);
-    umbPoleGeo.translate(0, 1.25, 0);
-    const umbTopGeo = new THREE.ConeGeometry(1.45, 0.55, 8);
-    umbTopGeo.translate(0, 2.48, 0);
-    const umbItems: PlacedInst[] = [];
-    const umbMeta: Array<{ x: number; y: number; z: number; groundY: number; sampleIdx: number }> = [];
-    const umbPalette = [0xfef3c7, 0x991b1b, 0x166534, 0xd97706];
-    for (let i = 22; i < samples.length - 16; i += 28) {
-      if (getCityStreetTightness(i, samples.length) > 0.25) continue;
-      if (diversions.some((d) => i >= d.startIdx - 12 && i <= d.endIdx + 12)) continue;
-      const s = samples[i];
-      const side = (i % 56 === 22 ? 1 : -1) as -1 | 1;
-      const lat = cityHalfRoadAt(i) + 3.15;
-      const ux = s.pos.x + s.right.x * side * lat;
-      const uz = s.pos.z + s.right.z * side * lat;
-      pushBox(
-        umbItems,
-        ux,
-        0.22,
-        uz,
-        0,
-        1,
-        1,
-        1,
-        umbPalette[i % umbPalette.length]
-      );
-      umbMeta.push({ x: ux, y: 0.22, z: uz, groundY: s.pos.y + 0.1, sampleIdx: i });
-    }
-    if (umbItems.length > 0) {
-      const umbPoleInst = new THREE.InstancedMesh(umbPoleGeo, ironMat, umbItems.length);
-      const umbTopInst = new THREE.InstancedMesh(umbTopGeo, awningMat, umbItems.length);
-      for (let uIdx = 0; uIdx < umbItems.length; uIdx++) {
-        const item = umbItems[uIdx];
-        umbPoleInst.setMatrixAt(uIdx, item.matrix);
-        umbTopInst.setMatrixAt(uIdx, item.matrix);
-        if (item.color !== undefined) {
-          colorTmp.setHex(item.color);
-          umbTopInst.setColorAt(uIdx, colorTmp);
-        }
-        const meta = umbMeta[uIdx];
-        const breakableId = registerBreakable('umbrella', meta.x, meta.y, meta.z, meta.groundY, [
-          { mesh: umbPoleInst, instanceId: uIdx, worldMatrix: item.matrix },
-          { mesh: umbTopInst, instanceId: uIdx, worldMatrix: item.matrix },
+    if (drumItems.length > 0) {
+      const drumInst = new THREE.InstancedMesh(drumGeo, drumBlueMat, drumItems.length);
+      for (let idx = 0; idx < drumItems.length; idx++) {
+        const item = drumItems[idx];
+        const meta = drumMeta[idx];
+        drumInst.setMatrixAt(idx, item.matrix);
+        const breakableId = registerBreakable('pot', meta.x, meta.y, meta.z, meta.groundY, [
+          { mesh: drumInst, instanceId: idx, worldMatrix: item.matrix },
         ]);
         poleColliders.push({
           x: meta.x,
           z: meta.z,
-          radius: 0.26,
+          radius: 0.32,
           sampleIdx: meta.sampleIdx,
           breakableId,
         });
       }
-      umbPoleInst.instanceMatrix.needsUpdate = true;
-      umbTopInst.instanceMatrix.needsUpdate = true;
-      if (umbTopInst.instanceColor) umbTopInst.instanceColor.needsUpdate = true;
-      umbPoleInst.computeBoundingSphere();
-      umbTopInst.computeBoundingSphere();
-      group.add(umbPoleInst, umbTopInst);
+      drumInst.instanceMatrix.needsUpdate = true;
+      drumInst.computeBoundingSphere();
+      group.add(drumInst);
     }
 
     // =========================================================================
-    // OVERHEAD WARM ITALIAN BISTRO STRING LIGHTS & TRICOLORE STREET BUNTING
-    // + COLLIDABLE TWIN-GLOBE PIAZZA MEDIAN LAMP POLES ON SPLIT DIVERSIONS
+    // CRISSCROSSING OVERHEAD UTILITY WIRES, INDIAN STREET UTILITY POLES & FESTIVE PENNANTS
     // =========================================================================
-    const wireGeo = new THREE.BoxGeometry(1, 0.05, 0.05);
-    const wireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
-    const bulbGeo = new THREE.SphereGeometry(0.16, 5, 5);
-    const bulbMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0xffffff,
-      emissiveIntensity: isNight ? 2.4 : isEvening ? 1.55 : 0.65,
-      roughness: 0.2,
-    });
-    const flagTriGeo = new THREE.BoxGeometry(0.32, 0.42, 0.04);
-    const flagTriMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
+    const wireGeo = new THREE.BoxGeometry(1, 0.038, 0.038);
+    const wireMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.78 });
+    const flagTriGeo = new THREE.BoxGeometry(0.28, 0.34, 0.04);
+    const flagTriMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.58 });
 
     const wireMatrices: THREE.Matrix4[] = [];
-    const bulbItems: PlacedInst[] = [];
     const flagItems: PlacedInst[] = [];
-    const italianTricolore = [0x16a34a, 0xf8fafc, 0xdc2626];
+    const festivePalette = [0xf97316, 0xf8fafc, 0x16a34a, 0xfacc15];
 
-    for (let i = 16; i < samples.length - 10; i += 14) {
+    for (let i = 4; i < samples.length - 4; i += 6) {
       const s = samples[i];
-      const tightness = getCityStreetTightness(i, samples.length);
-      const isNarrow = tightness > 0.35;
       const yaw = Math.atan2(s.tangent.x, s.tangent.z);
-      const span = cityBarrierOffsetAt(i) * 2 + 2.4;
+      const span = cityBarrierOffsetAt(i) * 2 + 1.8;
 
-      dummy.position.set(s.pos.x, s.pos.y + (isNarrow ? 6.8 : 8.1), s.pos.z);
-      dummy.rotation.set(0, yaw + (i % 28 === 0 ? 0.14 : -0.14), 0);
-      dummy.scale.set(span * 1.04, 1, 1);
+      // Criss-crossing overhead electrical/telecom cables spanning tightly between opposite rooftops (photo sky!)
+      const h1 = 7.8 + (i % 3) * 1.15;
+      dummy.position.set(s.pos.x, s.pos.y + h1, s.pos.z);
+      dummy.rotation.set(0, yaw + 0.22, 0);
+      dummy.scale.set(span * 1.10, 1, 1);
       dummy.updateMatrix();
       wireMatrices.push(dummy.matrix.clone());
 
-      const isBuntingRow = i % 28 === 2;
-      const count = isNarrow ? 8 : 12;
-      const halfC = (count - 1) * 0.5;
-      for (let k = 0; k < count; k++) {
-        const u = (k - halfC) / Math.max(1, halfC);
-        const lat = u * (span * 0.44);
-        const sag = (1 - u * u) * (isNarrow ? 0.62 : 1.05);
-        const bx = s.pos.x + s.right.x * lat;
-        const by = s.pos.y + (isNarrow ? 6.65 : 7.95) - sag;
-        const bz = s.pos.z + s.right.z * lat;
+      dummy.position.set(s.pos.x, s.pos.y + h1 + 1.4, s.pos.z);
+      dummy.rotation.set(0, yaw - 0.26, 0);
+      dummy.scale.set(span * 1.12, 1, 1);
+      dummy.updateMatrix();
+      wireMatrices.push(dummy.matrix.clone());
 
-        dummy.position.set(bx, by, bz);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(1, 1, 1);
+      // Occasional higher diagonal wire crisscrossing the narrow sky strip
+      if (i % 12 === 4) {
+        dummy.position.set(s.pos.x, s.pos.y + h1 + 2.8, s.pos.z);
+        dummy.rotation.set(0, yaw + 0.42, 0);
+        dummy.scale.set(span * 1.24, 1, 1);
         dummy.updateMatrix();
-        if (isBuntingRow) {
+        wireMatrices.push(dummy.matrix.clone());
+      }
+
+      if (i % 24 === 4) {
+        const count = 7;
+        const halfC = (count - 1) * 0.5;
+        for (let k = 0; k < count; k++) {
+          const u = (k - halfC) / Math.max(1, halfC);
+          const lat = u * (span * 0.44);
+          const sag = (1 - u * u) * 0.65;
+          dummy.position.set(
+            s.pos.x + s.right.x * lat,
+            s.pos.y + h1 - 0.18 - sag,
+            s.pos.z + s.right.z * lat
+          );
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
           flagItems.push({
             matrix: dummy.matrix.clone(),
-            color: italianTricolore[k % 3],
-          });
-        } else {
-          bulbItems.push({
-            matrix: dummy.matrix.clone(),
-            color: k % 2 === 0 ? 0xffd580 : 0xfff3c4,
+            color: festivePalette[k % festivePalette.length],
           });
         }
       }
     }
 
-    // Ornate Twin-Globe Italian Piazza Lamp Poles along the stone median of City's Split-Route Diversions (ALL COLLIDABLE!)
-    const twinPoleGeo = new THREE.CylinderGeometry(0.12, 0.22, 7.2, 8);
+    // Twin-Head Urban Streetlight Poles along the concrete median of City's Split-Route Diversions (ALL COLLIDABLE!)
+    const twinPoleGeo = new THREE.CylinderGeometry(0.11, 0.20, 7.2, 8);
     twinPoleGeo.translate(0, 3.6, 0);
-    const twinArmGeo = new THREE.BoxGeometry(2.8, 0.12, 0.12);
+    const twinArmGeo = new THREE.BoxGeometry(2.6, 0.11, 0.11);
     twinArmGeo.translate(0, 7.1, 0);
-    const twinLampGeo = new THREE.SphereGeometry(0.34, 8, 8);
+    const twinLampGeo = new THREE.BoxGeometry(0.62, 0.14, 0.26);
     const twinLampMat = new THREE.MeshStandardMaterial({
       color: 0xfffbeb,
-      emissive: 0xffcf77,
-      emissiveIntensity: isNight ? 2.5 : isEvening ? 1.6 : 0.5,
+      emissive: 0xffd27d,
+      emissiveIntensity: isNight ? 2.5 : isEvening ? 1.5 : 0.35,
     });
     const twinPoleMatrices: THREE.Matrix4[] = [];
     const twinBulbMatrices: THREE.Matrix4[] = [];
@@ -6359,10 +6586,10 @@ export function buildTrackScene(
           groundY: s.pos.y + 0.1,
           sampleIdx: di % samples.length,
         });
-        for (const armSide of [-1.35, 1.35]) {
+        for (const armSide of [-1.25, 1.25]) {
           dummy.position.set(
             s.pos.x + s.right.x * armSide,
-            s.pos.y + 7.42,
+            s.pos.y + 7.16,
             s.pos.z + s.right.z * armSide
           );
           dummy.updateMatrix();
@@ -6407,54 +6634,78 @@ export function buildTrackScene(
       wireInst.computeBoundingSphere();
       group.add(wireInst);
     }
-    addInstBatch(bulbGeo, bulbMat, bulbItems, true);
     addInstBatch(flagTriGeo, flagTriMat, flagItems, true);
 
     disposables.push(
+      creamTex.map,
+      creamTex.emissiveMap,
       terracottaTex.map,
       terracottaTex.emissiveMap,
+      stoneTex.map,
+      stoneTex.emissiveMap,
       ochreTex.map,
       ochreTex.emissiveMap,
-      roseTex.map,
-      roseTex.emissiveMap,
-      vicoloTex.map,
-      vicoloTex.emissiveMap,
-      trattoriaSignTex,
-      gelatoSignTex,
+      kenviSignTex,
+      shivamSignTex,
+      masterSignTex,
+      hinglajSignTex,
+      amcSignTex,
       unitBoxGeo,
-      pitchedRoofGeo,
+      tankGeo,
       slantedAwningGeo,
       balconyFloorGeo,
       balconyRailGeo,
-      flowerBoxGeo,
-      geraniumGeo,
-      hangingSignGeo,
+      acUnitGeo,
+      acFanGeo,
+      vertSignGeo,
+      vertSignSmallGeo,
+      signBracketGeo,
+      creamMat,
       terracottaMat,
+      stoneMat,
       ochreMat,
-      roseMat,
-      vicoloMat,
-      roofTileMat,
-      corniceMat,
+      parapetMat,
+      tankMat,
       ironMat,
-      flowerPotMat,
-      geraniumMat,
+      acBodyMat,
       awningMat,
-      trattoriaSignMat,
-      gelatoSignMat,
-      vespaBodyGeo,
-      vespaShieldGeo,
-      vespaSeatGeo,
-      vespaMat,
-      leatherSeatMat,
-      potGeo,
-      cypressGeo,
-      cypressMat,
-      umbPoleGeo,
-      umbTopGeo,
+      kenviMat,
+      shivamMat,
+      masterMat,
+      hinglajMat,
+      amcMat,
+      autoBodyGeo,
+      autoNoseGeo,
+      autoRoofGeo,
+      autoGlassGeo,
+      autoWheelGeo,
+      autoWheelFGeo,
+      autoWheelRLGeo,
+      autoWheelRRGeo,
+      autoGreenMat,
+      autoYellowMat,
+      vehicleGlassMat,
+      vehicleTireMat,
+      bikeFrameGeo,
+      bikeTankGeo,
+      bikeSeatGeo,
+      bikeHandleGeo,
+      bikeWheelGeo,
+      bikeFrontWheelGeo,
+      bikeRearWheelGeo,
+      bikeTankMat,
+      bikeDarkMat,
+      suvLowerGeo,
+      suvCabinGeo,
+      suvGlassGeo,
+      suvSpareGeo,
+      suvWhiteMat,
+      amcPoleGeo,
+      amcBoardGeo,
+      drumGeo,
+      drumBlueMat,
       wireGeo,
       wireMat,
-      bulbGeo,
-      bulbMat,
       flagTriGeo,
       flagTriMat,
       twinPoleGeo,
@@ -7442,7 +7693,7 @@ export function buildTrackScene(
     }
   }
 
-  // Overhead Motorsport Sector / Drift Zone Gantries around the circuit for authentic speed sensation!
+  // Overhead Motorsport Sector / Drift Zone Gantries around circuit tracks (skipped on Indian Bazaar City Street!)
   const driftArchTex = createJumpArchTexture(maxAniso, 'DRIFT ZONE');
   const driftArchMat = new THREE.MeshStandardMaterial({
     map: driftArchTex,
@@ -7452,7 +7703,7 @@ export function buildTrackScene(
   });
   const sectorPostGeo = new THREE.BoxGeometry(0.75, 10.4, 0.85);
   const sectorBeamGeo = new THREE.BoxGeometry(roadWidth + 4.8, 1.65, 0.85);
-  const sectorIndices = [195, 395];
+  const sectorIndices = isCity ? [] : [195, 395];
   for (const si of sectorIndices) {
     const insideDiv = diversions.some((d) => si >= d.startIdx - 10 && si <= d.endIdx + 10);
     if (insideDiv) continue;
@@ -7613,76 +7864,7 @@ export function buildTrackScene(
     });
   };
 
-  if (isCity) {
-    // City Track: line wide Italian sidewalks, piazza stretches & storefronts with welcoming benches & vibrant flower pots!
-    const cityHalfRoadFn = (idx: number) =>
-      halfRoad - getCityStreetTightness(idx, samples.length) * 2.85;
-
-    for (let i = 6; i < samples.length - 6; i += 9) {
-      const insideDiv = diversions.some((d) => i >= d.startIdx - 10 && i <= d.endIdx + 10);
-      const s = samples[i];
-      const tightness = getCityStreetTightness(i, samples.length);
-      const roadHalf = cityHalfRoadFn(i);
-      const roadYaw = Math.atan2(s.tangent.x, s.tangent.z);
-
-      if (insideDiv) {
-        // Flower pots decorating the stone central diversion median between twin lamps!
-        if (i % 18 === 6) {
-          pushDecorPot(s.pos.x, s.pos.y + 0.30, s.pos.z, s.pos.y + 0.10, i, 1.08);
-        }
-        continue;
-      }
-
-      if (tightness <= 0.35) {
-        // Wide Italian boulevards & piazzas: benches facing the street flanked by colorful terracotta flower pots!
-        const side = (i % 18 === 6 ? -1 : 1) as -1 | 1;
-        const benchLat = roadHalf + 2.55;
-        const bx = s.pos.x + s.right.x * side * benchLat;
-        const bz = s.pos.z + s.right.z * side * benchLat;
-        // Local +Z faces toward the street center from either side
-        const faceYaw = side === -1 ? roadYaw + Math.PI * 0.5 : roadYaw - Math.PI * 0.5;
-        placedBenches.push({
-          x: bx,
-          y: s.pos.y + 0.21,
-          z: bz,
-          groundY: s.pos.y + 0.10,
-          yaw: faceYaw,
-          sampleIdx: i,
-        });
-
-        // Pair a vibrant flower pot beside the bench + one on the opposite sidewalk!
-        pushDecorPot(
-          bx + s.tangent.x * 1.48,
-          s.pos.y + 0.21,
-          bz + s.tangent.z * 1.48,
-          s.pos.y + 0.10,
-          i,
-          0.95 + (i % 3) * 0.08
-        );
-        const oppLat = roadHalf + 2.05;
-        pushDecorPot(
-          s.pos.x - s.right.x * side * oppLat,
-          s.pos.y + 0.21,
-          s.pos.z - s.right.z * side * oppLat,
-          s.pos.y + 0.10,
-          i,
-          0.9 + (i % 4) * 0.07
-        );
-      } else if (i % 18 === 6) {
-        // Narrow vicolo alleys: tuck compact colorful terracotta flower pots flush against storefront walls
-        const side = (i % 36 === 6 ? -1 : 1) as -1 | 1;
-        const potLat = roadHalf + 1.35;
-        pushDecorPot(
-          s.pos.x + s.right.x * side * potLat,
-          s.pos.y + 0.19,
-          s.pos.z + s.right.z * side * potLat,
-          s.pos.y + 0.10,
-          i,
-          0.84
-        );
-      }
-    }
-  } else if (!isOffroad && !isHill) {
+  if (!isCity && !isOffroad && !isHill) {
     // Non-City Tracks (Racing, Stadium, Riverside, Go-Kart — skipped on Area 83 dirt & Shiradi Ghat forest!):
     // Decorate empty roadside verges, spectator promenades, overlooks & paddock borders with benches & flower pots!
     const step = isStadium || isGoKart ? 11 : 13;
@@ -8004,8 +8186,8 @@ export function buildTrackScene(
 
     const s = samples[idx];
     const cityTight = isCity ? getCityStreetTightness(idx, samples.length) : 0;
-    const localHalfRoad = halfRoad - cityTight * 2.85;
-    let latOffset = latPattern[slot % latPattern.length] * (localHalfRoad - 1.7);
+    const localHalfRoad = halfRoad - cityTight * 0.65;
+    let latOffset = latPattern[slot % latPattern.length] * (localHalfRoad - 1.45);
 
     // If inside a split diversion, bias cleanly into an open lane away from the center island
     const div = diversions.find((d) => idx >= d.startIdx - 8 && idx <= d.endIdx + 8);

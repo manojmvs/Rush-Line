@@ -336,52 +336,82 @@ export function TrackCardArt({
   if (trackId === 'city-track') {
     return (
       <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Warm Italian golden-hour sky */}
-        <rect width="120" height="68" fill="#D97B48" />
-        <rect x="0" y="0" width="120" height="22" fill="#4672A8" opacity="0.65" />
-        <circle cx="60" cy="24" r="9" fill="#FDE68A" opacity="0.72" />
-        {/* Left terracotta & ochre Italian palazzos with pitched tile roofs */}
-        <polygon points="0,14 22,8 38,16 0,16" fill="#9E3B24" />
-        <rect x="0" y="16" width="38" height="28" fill="#C96F4B" />
-        <polygon points="32,20 44,16 50,21 32,21" fill="#8C331E" />
-        <rect x="32" y="21" width="17" height="21" fill="#DCA95C" />
-        {/* Right Venetian rose & Tuscan ochre palazzos with pitched tile roofs */}
-        <polygon points="82,16 98,8 120,14 120,16" fill="#9E3B24" />
-        <rect x="82" y="16" width="38" height="28" fill="#D49A89" />
-        <polygon points="70,21 76,16 88,20 88,21" fill="#8C331E" />
-        <rect x="71" y="21" width="17" height="21" fill="#C96F4B" />
-        {/* Classic Italian green louvered shutters & warm lit windows + red geranium flower boxes */}
-        <rect x="5" y="20" width="8" height="10" fill="#24583F" />
-        <rect x="7" y="21" width="4" height="8" fill="#FEF3C7" />
-        <rect x="20" y="20" width="8" height="10" fill="#24583F" />
-        <rect x="22" y="21" width="4" height="8" fill="#FEF3C7" />
-        <rect x="19" y="29" width="10" height="3" fill="#E11D48" />
-        <rect x="92" y="20" width="8" height="10" fill="#24583F" />
-        <rect x="94" y="21" width="4" height="8" fill="#FEF3C7" />
-        <rect x="106" y="20" width="8" height="10" fill="#24583F" />
-        <rect x="108" y="21" width="4" height="8" fill="#FEF3C7" />
-        <rect x="91" y="29" width="10" height="3" fill="#E11D48" />
-        {/* Ground-floor striped trattoria / gelateria awnings */}
-        <polygon points="0,35 38,35 42,39 0,39" fill="#991B1B" />
-        <polygon points="78,39 82,35 120,35 120,39" fill="#166534" />
-        {/* Warm travertine stone sidewalks & road curbs */}
-        <polygon points="0,68 22,68 46,41 36,41" fill="#D6CAB6" />
-        <polygon points="98,68 120,68 84,41 74,41" fill="#D6CAB6" />
-        {/* Italian Sampietrini basalt cobblestone street */}
-        <polygon points="18,68 45,41 75,41 102,68" fill="#4E4844" />
-        <line x1="60" y1="42" x2="60" y2="68" stroke="#F8F4EA" strokeWidth="1.4" strokeDasharray="4 4" opacity="0.7" />
-        {/* Ornate dark wrought-iron Italian globe streetlamps */}
-        <rect x="31" y="26" width="2" height="24" fill="#1C2024" />
-        <circle cx="34.5" cy="26" r="2.6" fill="#FEF08A" />
-        <rect x="87" y="26" width="2" height="24" fill="#1C2024" />
-        <circle cx="85.5" cy="26" r="2.6" fill="#FEF08A" />
-        {/* Overhead warm cafe bistro string lights & Italian green-white-red bunting */}
-        <path d="M26,18 Q60,26 94,18" stroke="#18181B" strokeWidth="0.9" fill="none" />
-        <circle cx="42" cy="21.2" r="1.4" fill="#16A34A" />
-        <circle cx="51" cy="22.4" r="1.4" fill="#F8FAFC" />
-        <circle cx="60" cy="22.8" r="1.4" fill="#DC2626" />
-        <circle cx="69" cy="22.4" r="1.4" fill="#FDE047" />
-        <circle cx="78" cy="21.2" r="1.4" fill="#FDE047" />
+        {/* Bright hazy warm Indian afternoon sky */}
+        <rect width="120" height="68" fill="#F2EFE6" />
+        <rect x="0" y="0" width="120" height="24" fill="#E5E0D2" opacity="0.65" />
+        {/* Crisscrossing overhead utility wires & sparse festive pennant */}
+        <path d="M18,2 Q58,10 104,3" stroke="#3F3F46" strokeWidth="0.6" fill="none" />
+        <path d="M28,6 Q62,15 96,7" stroke="#52525B" strokeWidth="0.5" fill="none" />
+        <line x1="60" y1="6" x2="72" y2="28" stroke="#71717A" strokeWidth="0.4" opacity="0.7" />
+        <polygon points="88,5 91,4 90,7" fill="#D97706" />
+        <polygon points="93,4 96,3.5 95,6.5" fill="#16A34A" />
+
+        {/* Left staggered flat-parapet weathered Indian bazaar buildings */}
+        <rect x="0" y="4" width="22" height="44" fill="#C9BEB0" />
+        <rect x="0" y="4" width="4" height="44" fill="#6D4B4B" />
+        <rect x="13" y="10" width="9" height="22" fill="#C66D42" />
+        <rect x="22" y="8" width="14" height="39" fill="#DFC99B" />
+        <rect x="34" y="14" width="12" height="33" fill="#B4B8B4" />
+        <rect x="44" y="23" width="9" height="24" fill="#9E9E95" />
+        {/* Left side ground-floor shutters & awning */}
+        <rect x="3" y="34" width="18" height="14" fill="#5C5852" />
+        <polygon points="18,37 28,37 31,42 20,42" fill="#E6D8C5" />
+
+        {/* Right staggered flat-parapet crimson, cream & ochre commercial buildings */}
+        <rect x="102" y="0" width="18" height="48" fill="#9F2B35" />
+        <rect x="89" y="8" width="14" height="40" fill="#D6BA8A" />
+        <rect x="78" y="17" width="12" height="30" fill="#B99665" />
+        <rect x="69" y="23" width="10" height="24" fill="#C48F58" />
+        <rect x="62" y="29" width="8" height="18" fill="#B47272" />
+
+        {/* Iconic tall projecting vertical bazaar signboards on right */}
+        {/* Black & gold KENVI vertical sign */}
+        <rect x="104" y="5" width="9" height="20" fill="#18181B" stroke="#D4AF37" strokeWidth="0.6" />
+        <line x1="108.5" y1="8" x2="108.5" y2="22" stroke="#E5C158" strokeWidth="2.2" strokeDasharray="2 1.4" />
+        {/* Royal blue & yellow Shivam Art vertical sign */}
+        <rect x="97" y="11" width="6.5" height="16" fill="#1D4ED8" />
+        <line x1="100.2" y1="13" x2="100.2" y2="25" stroke="#FACC15" strokeWidth="1.8" strokeDasharray="1.8 1.2" />
+        {/* White & red shop signboard */}
+        <rect x="91" y="24" width="7.5" height="10" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="0.4" />
+        <line x1="94.7" y1="26" x2="94.7" y2="32.5" stroke="#DC2626" strokeWidth="2.2" strokeDasharray="1.6 1" />
+        {/* Cream vertical Hinglaj sign further down */}
+        <rect x="75" y="26" width="4.5" height="11" fill="#F5E6B8" stroke="#92400E" strokeWidth="0.4" />
+
+        {/* Dusty concrete sidewalks & weathered curbs */}
+        <polygon points="0,68 18,68 48,44 38,44" fill="#B7AEA0" />
+        <polygon points="102,68 120,68 82,44 72,44" fill="#B7AEA0" />
+
+        {/* Weathered dusty grey-beige asphalt road */}
+        <polygon points="14,68 46,44 74,44 106,68" fill="#8B847B" />
+        <polygon points="36,68 53,44 67,44 84,68" fill="#9E978D" opacity="0.45" />
+
+        {/* Foreground worn zebra crosswalk stripes */}
+        <polygon points="22,63 32,63 36,57 27,57" fill="#D8D2C6" opacity="0.82" />
+        <polygon points="39,63 49,63 51,57 42,57" fill="#D8D2C6" opacity="0.82" />
+        <polygon points="55,63 65,63 65,57 55,57" fill="#D8D2C6" opacity="0.82" />
+        <polygon points="71,63 81,63 78,57 69,57" fill="#D8D2C6" opacity="0.82" />
+        <polygon points="87,63 97,63 92,57 83,57" fill="#D8D2C6" opacity="0.82" />
+
+        {/* Iconic foreground left A.M.C. municipal pole signboard */}
+        <rect x="9.5" y="45" width="1.6" height="14" fill="#27272A" />
+        <rect x="2" y="34" width="16" height="11.5" fill="#E5E7EB" stroke="#1D4ED8" strokeWidth="0.7" />
+        <circle cx="10" cy="38" r="2.2" fill="none" stroke="#334155" strokeWidth="0.6" />
+        <line x1="5" y1="42.8" x2="15" y2="42.8" stroke="#1E3A8A" strokeWidth="1.2" />
+
+        {/* Mid-street white utility SUV & green-and-yellow Indian auto-rickshaw */}
+        <rect x="53" y="43.5" width="6.5" height="4.8" rx="0.6" fill="#E7E5E4" stroke="#44403C" strokeWidth="0.4" />
+        <circle cx="56.2" cy="46.3" r="1.2" fill="#27272A" />
+        {/* Auto-rickshaw (yellow canopy + dark green body) */}
+        <rect x="65" y="44.2" width="4.8" height="2" rx="0.5" fill="#FACC15" />
+        <rect x="65" y="46.1" width="4.8" height="2.4" fill="#15803D" />
+        <circle cx="66" cy="48.5" r="0.7" fill="#18181B" />
+        <circle cx="68.8" cy="48.5" r="0.7" fill="#18181B" />
+
+        {/* Parked commuter motorcycle silhouette on right curb */}
+        <circle cx="91" cy="54.2" r="2.2" fill="none" stroke="#18181B" strokeWidth="1.1" />
+        <circle cx="101.5" cy="54.2" r="2.2" fill="none" stroke="#18181B" strokeWidth="1.1" />
+        <path d="M91,54 L95,50 L100,50.5 L101.5,54" stroke="#1F2937" strokeWidth="1.4" fill="none" />
+        <rect x="94.5" y="49.5" width="4.5" height="2" rx="0.6" fill="#374151" />
       </svg>
     );
   }

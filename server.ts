@@ -293,7 +293,7 @@ function persistLeaderboard(): void {
   }
 }
 
-const VALID_MODES = new Set<GameMode>(['quick-race', 'multiplayer', 'time-trial']);
+const VALID_MODES = new Set<GameMode>(['quick-race', 'last-man-standing', 'multiplayer', 'time-trial']);
 const VALID_CHASSIS = new Set<ChassisId>([
   'apex-gtr',
   'drift-s15',
@@ -531,7 +531,15 @@ async function startServer() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ noServer: true });
+  server.on('upgrade', (request, socket, head) => {
+    const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (pathname === '/ws') {
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request);
+      });
+    }
+  });
 
   // Broadcast live app updates to all connected mobile & desktop WebSocket clients
   setInterval(() => {
@@ -760,8 +768,13 @@ async function startServer() {
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true, allowedHosts: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: hmrDisabled ? false : { server, path: '/vite-hmr' },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);

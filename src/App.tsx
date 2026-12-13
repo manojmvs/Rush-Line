@@ -1170,7 +1170,7 @@ export default function App() {
               onUnlockChassis={handleUnlockChassis}
               onSelectTrack={(trackId) => {
                 setSelectedTrack(trackId);
-                if (trackId === 'city-track') setTimeOfDay('evening');
+                if (trackId === 'city-track') setTimeOfDay('morning');
               }}
               onSelectMode={setSelectedMode}
               onSelectTimeOfDay={setTimeOfDay}

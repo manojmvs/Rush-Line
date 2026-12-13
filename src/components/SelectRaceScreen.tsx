@@ -64,7 +64,7 @@ interface SelectRaceScreenProps {
 const TRACK_SUBTITLES: Record<TrackId, string> = {
   'offroad-track': 'Area 83 · 18-Turn Dirt Circuit',
   'hill-track': 'Shiradi · 28-Turn Forest Pass',
-  'city-track': 'Italian Piazza & Vicoli',
+  'city-track': 'Old City Bazaar Street',
   'riverside-track': 'Emerald River Bend',
   'stadium-track': 'Floodlit Arena Bowl',
   'racing-track': 'Grand Prix Circuit',

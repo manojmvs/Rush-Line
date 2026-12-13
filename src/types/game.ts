@@ -361,12 +361,12 @@ export const TRACK_SPECS: Record<TrackId, TrackSpec> = {
   'city-track': {
     id: 'city-track',
     name: 'City Track',
-    location: 'Italian Piazza & Vicoli',
+    location: 'Old City Bazaar Street',
     lengthMeters: 2080,
     laps: 3,
     difficulty: 'Pro',
-    timeOfDay: 'Golden Hour',
-    description: 'Cobblestone Italian piazzas and tight historic vicoli lined with terracotta palazzos, wrought-iron streetlamps, and solid stone borders.',
+    timeOfDay: 'Daylight',
+    description: 'Bustling old-city commercial bazaar street framed by multi-story shopfronts, vertical projecting signboards, crisscrossing overhead wires, zebra crossings, and parked auto-rickshaws.',
   },
   'riverside-track': {
     id: 'riverside-track',

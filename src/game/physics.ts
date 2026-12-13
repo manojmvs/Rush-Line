@@ -154,6 +154,7 @@ export function createPhysicsCar(
   gridSlot: number,
   options?: {
     isGoKart?: boolean;
+    isCity?: boolean;
     getGroundY?: (x: number, z: number) => number;
   }
 ): PhysicsCar {
@@ -161,7 +162,7 @@ export function createPhysicsCar(
   const sampleIndex = ((samples.length - backSteps) % samples.length + samples.length) % samples.length;
   const s = samples[sampleIndex];
   const laneSign = gridSlot % 2 === 0 ? -1 : 1;
-  const lateralOffset = laneSign * (options?.isGoKart ? 2.4 : 2.9);
+  const lateralOffset = laneSign * (options?.isCity ? 2.25 : options?.isGoKart ? 2.4 : 2.9);
   const x = s.pos.x + s.right.x * lateralOffset;
   const z = s.pos.z + s.right.z * lateralOffset;
   const heading = Math.atan2(s.tangent.x, s.tangent.z);
@@ -443,8 +444,8 @@ export function stepCarPhysics(
 
   const divInfo = diversions.length > 0 ? sampleDiversionAt(closest.index, diversions) : { active: false, extraOuter: 0, islandHalfWidth: 0, centerOffset: 0 };
   const cityTight = trackId === 'city-track' ? getCityStreetTightness(closest.index, samples.length) : 0;
-  const halfRoad = roadWidth * 0.5 - cityTight * 2.85 + divInfo.extraOuter;
-  const effectiveBarrierOffset = barrierOffset - cityTight * 5.85 + divInfo.extraOuter * 0.72;
+  const halfRoad = roadWidth * 0.5 - cityTight * 0.65 + divInfo.extraOuter;
+  const effectiveBarrierOffset = barrierOffset - cityTight * 0.65 + divInfo.extraOuter * 0.72;
   const absLat = Math.abs(closest.lateral);
   let surfaceGrip = 1.0;
   let surfaceDrag = 0.012;
@@ -454,7 +455,7 @@ export function stepCarPhysics(
   if (absLat <= halfRoad) {
     car.surface = 'asphalt';
   } else if (trackId === 'city-track') {
-    // Italian travertine side road / piazza sidewalk — fully drivable! (Buildings, poles, planters & Vespas block!)
+    // Narrow dusty Indian bazaar concrete curb / shopfront step right beside the road!
     car.surface = 'kerb';
     surfaceGrip = 0.88;
     surfaceDrag = 0.022;
@@ -828,38 +829,44 @@ export function stepCarPhysics(
   longAccel -= naturalResist;
 
   // =========================================================================
-  // 4. RESPONSIVE RACING STEERING & CONTROLLED CORNER / BRAKE DRIFTING
-  //    (Predictable apex-holding powerslides: steer into corner to tighten,
-  //     counter-steer to widen/recover, release steer to snap straight!)
+  // 4. FLEXIBLE, RESPONSIVE STEERING & CONTROLLABLE CORNER DRIFTING
+  //    (Agile turn-in + automatic smooth powerslides around corners:
+  //     steer in to tighten apex, feather/counter-steer to widen,
+  //     release steer to snap cleanly straight with zero spin-out!)
   // =========================================================================
   const isDirtTrack = trackId === 'offroad-track';
   const isHillTrack = trackId === 'hill-track';
+  const isKartTrack = trackId === 'gokart-track';
+  const isCityTrack = trackId === 'city-track';
   const trackDriftEase = isDirtTrack
-    ? 1.24
-    : trackId === 'gokart-track' || isHillTrack
-    ? 1.18
-    : trackId === 'city-track'
+    ? 1.22
+    : isKartTrack || isHillTrack
+    ? 1.14
+    : isCityTrack
     ? 1.12
-    : 1.05;
+    : 1.06;
 
-  if (absSteerIn > 0.24 && absSpeed > 7.5 && !car.airborne) {
-    car.steerHoldTime = Math.min(1.4, car.steerHoldTime + dt * (0.85 + absSteerIn * 0.95));
+  if (absSteerIn > 0.22 && absSpeed > 7.0 && !car.airborne) {
+    car.steerHoldTime = Math.min(1.2, car.steerHoldTime + dt * (1.25 + absSteerIn * 1.15));
   } else {
-    car.steerHoldTime = Math.max(0, car.steerHoldTime - dt * 4.2);
+    car.steerHoldTime = Math.max(0, car.steerHoldTime - dt * 4.8);
   }
 
-  // Crisp, progressive speed-sensitive steering: extra-sensitive & rapid turn-in on hill switchbacks!
-  const speedSteerScale = isHillTrack
-    ? 1 / (1 + absSpeed * 0.026 + absSpeed * absSpeed * 0.00028)
-    : 1 / (1 + absSpeed * 0.044 + absSpeed * absSpeed * 0.00056);
-  const hillSteerGain = isHillTrack ? 1.32 : 1.0;
-  const targetSteer = -input.steer * spec.maxSteerRad * hillSteerGain * speedSteerScale;
+  // Flexible, nimble speed-sensitive steering (crisp turn-in at corner speeds, composed on fast straights)
+  const curvedSteer = Math.sign(input.steer) * Math.pow(Math.min(1, absSteerIn), 1.08);
+  const speedSteerScale =
+    isHillTrack || isKartTrack
+      ? 1 / (1 + absSpeed * 0.032 + absSpeed * absSpeed * 0.00032)
+      : 1 / (1 + absSpeed * 0.038 + absSpeed * absSpeed * 0.00038);
+  const trackSteerGain =
+    isHillTrack || isKartTrack ? 1.16 : isCityTrack || isDirtTrack ? 1.08 : 1.04;
   const highSpeedFactor = THREE.MathUtils.clamp(absSpeed / 52, 0, 1);
+  const maxLockedSteer = THREE.MathUtils.lerp(0.46, 0.19, highSpeedFactor);
+  const rawTargetSteer = -curvedSteer * spec.maxSteerRad * trackSteerGain * speedSteerScale;
+  const targetSteer = THREE.MathUtils.clamp(rawTargetSteer, -maxLockedSteer, maxLockedSteer);
   const steerLambda =
     absSteerIn > 0.01
-      ? THREE.MathUtils.lerp(isHillTrack ? 17.5 : 10.5, isHillTrack ? 11.8 : 6.4, highSpeedFactor)
-      : isHillTrack
-      ? 22.0
+      ? THREE.MathUtils.lerp(isHillTrack || isKartTrack ? 13.0 : 12.0, isHillTrack || isKartTrack ? 8.8 : 8.2, highSpeedFactor)
       : 16.0;
   car.steerAngle = THREE.MathUtils.damp(car.steerAngle, targetSteer, steerLambda, dt);
   if (absSteerIn < 0.01 && Math.abs(car.steerAngle) < 0.0008) {
@@ -871,51 +878,51 @@ export function stepCarPhysics(
   const paceGripBonus = safePace > 1.0 ? 1 + Math.min(0.14, (safePace - 1.0) * 0.65) : 1.0;
   const totalGrip = spec.baseGrip * tireGripMult * surfaceGrip * downforceBonus * paceGripBonus;
 
-  // Correct counter-steer detection:
+  // Counter-steer detection:
   // Right turn (steer > 0) -> yawRate < 0 -> vLateral > 0 (sliding outward left).
-  // Counter-steering LEFT (steer < 0) while vLateral > 0 gives (steer * vLateral < 0)!
+  // Counter-steering LEFT (steer < 0) while vLateral > 0 gives (steer * vLateral < 0).
   const isCounterSteering =
-    absSteerIn > 0.14 && Math.abs(vLateral) > 1.35 && input.steer * vLateral < 0;
+    absSteerIn > 0.12 && Math.abs(vLateral) > 1.1 && input.steer * vLateral < 0;
 
-  // Controlled Drift Engagement:
-  // 1) Brake + Steer cleanly kicks the tail out into a controlled trail-brake powerslide
-  // 2) Holding throttle + steering through a corner sustains the slide smoothly around the apex
-  // 3) Releasing steer OR counter-steering smoothly recovers straight grip with zero snap-spin!
-  const minCornerDriftSpeed = isDirtTrack ? 10.5 : 13.5;
-  const speedDriftFactor = THREE.MathUtils.clamp((absSpeed - minCornerDriftSpeed) / 20, 0, 1.15);
-  const brakeDriftSpeedFactor = THREE.MathUtils.clamp((vForward - 5.5) / 11.5, 0.35, 1.0);
+  // Natural & Controllable Corner Drift Engagement:
+  // 1) Turning into any corner at speed smoothly kicks out a controllable rear drift
+  // 2) Tapping/holding Brake + Steer triggers a deeper trail-brake hairpin drift
+  // 3) Feathering or counter-steering widens the arc; releasing snaps straight out!
+  const minCornerDriftSpeed = isDirtTrack ? 9.5 : 11.0;
+  const speedDriftFactor = THREE.MathUtils.clamp((absSpeed - minCornerDriftSpeed) / 16.0, 0, 1.1);
+  const brakeDriftSpeedFactor = THREE.MathUtils.clamp((vForward - 5.2) / 11.0, 0.4, 1.05);
   const brakeWeightTransfer = isBrakeDrifting
-    ? (0.62 + absSteerIn * 0.48) * brakeDriftSpeedFactor
+    ? (0.62 + absSteerIn * 0.44) * brakeDriftSpeedFactor
     : 0;
-  const holdBuild = Math.min(0.42, car.steerHoldTime * 0.65);
+  const holdBuild = Math.min(0.46, car.steerHoldTime * 0.72);
   const cornerDemand =
     !car.airborne && vForward > 5.8 && !isCounterSteering
-      ? (absSteerIn * (0.56 + holdBuild) * speedDriftFactor + brakeWeightTransfer) * trackDriftEase
+      ? (absSteerIn * (0.58 + holdBuild) * speedDriftFactor + brakeWeightTransfer) * trackDriftEase
       : 0;
 
   const sustainThrottleSlide =
     !car.airborne &&
     !isCounterSteering &&
-    car.driftState > 0.25 &&
+    car.driftState > 0.22 &&
     absSteerIn > 0.20 &&
     vForward > 7.5 &&
-    input.throttle > 0.2;
+    input.throttle > 0.15;
 
   const rawDriftEngage = isCounterSteering
-    ? Math.max(0, car.driftState * 0.35)
+    ? Math.max(0, car.driftState * 0.42)
     : isBrakeDrifting
-    ? THREE.MathUtils.clamp(0.54 + absSteerIn * 0.38 * brakeDriftSpeedFactor, 0.48, 0.92)
-    : cornerDemand > 0.44
-    ? THREE.MathUtils.clamp((cornerDemand - 0.38) * 1.05, 0, 0.88)
+    ? THREE.MathUtils.clamp(0.58 + absSteerIn * 0.36 * brakeDriftSpeedFactor, 0.52, 0.94)
+    : cornerDemand > 0.36
+    ? THREE.MathUtils.clamp((cornerDemand - 0.30) * 1.12, 0, 0.88)
     : sustainThrottleSlide
-    ? THREE.MathUtils.clamp(Math.max(car.driftState * 0.92, 0.42 + absSteerIn * 0.34), 0.40, 0.84)
+    ? THREE.MathUtils.clamp(Math.max(car.driftState * 0.90, 0.42 + absSteerIn * 0.32), 0.40, 0.84)
     : 0;
 
   const prevDriftState = car.driftState;
   car.driftState = THREE.MathUtils.damp(
     car.driftState,
     rawDriftEngage,
-    rawDriftEngage > car.driftState ? (isBrakeDrifting ? 10.5 : 7.5) : isCounterSteering ? 9.5 : 6.8,
+    rawDriftEngage > car.driftState ? (isBrakeDrifting ? 10.5 : 7.8) : isCounterSteering ? 8.5 : 9.5,
     dt
   );
 
@@ -923,62 +930,75 @@ export function stepCarPhysics(
   if (
     prevDriftState >= 0.26 &&
     car.driftState < 0.26 &&
-    car.currentDriftChain >= 120 &&
-    input.throttle > 0.35 &&
+    car.currentDriftChain >= 100 &&
+    input.throttle > 0.3 &&
     !car.airborne
   ) {
-    car.driftBoostTimer = 0.62;
-    car.nitroEnergy = Math.min(100, car.nitroEnergy + 8);
+    car.driftBoostTimer = 0.68;
+    car.nitroEnergy = Math.min(100, car.nitroEnergy + 10);
   }
 
-  // Planted, progressive lateral grip during drift (keeps front/rear bite so car NEVER slides on ice!)
-  const driftGripFloor = isDirtTrack ? 0.50 : isBrakeDrifting ? 0.54 : 0.60;
+  // Progressive drift lateral grip: loosens rear enough for juicy powerslides while keeping front-end bite!
+  const driftGripFloor = isDirtTrack ? 0.48 : isBrakeDrifting ? 0.50 : 0.56;
   const effectiveLatGrip = totalGrip * THREE.MathUtils.lerp(1.0, driftGripFloor, car.driftState);
 
-  // Subtle cornering scrub while drifting + gentle apex drive-out boost on throttle
-  if (car.driftState > 0.18 && !isBrakeDrifting && !car.airborne) {
-    longAccel -= car.driftState * (isDirtTrack ? 1.15 : 0.85) * (0.35 + 0.65 * highSpeedFactor);
-    if (input.throttle > 0.25 && !isCounterSteering) {
-      // Converts part of lateral cornering energy into forward pull so drifting carries exit speed!
-      longAccel += Math.min(2.6, Math.abs(vLateral) * 0.22 * car.driftState);
+  // Cornering scrub trims excess entry speed while apex throttle pulls cleanly through the drift!
+  if (car.driftState > 0.16 && !isBrakeDrifting && !car.airborne) {
+    longAccel -= car.driftState * (isDirtTrack ? 1.55 : 1.35) * (0.35 + 0.65 * highSpeedFactor);
+    if (input.throttle > 0.2 && !isCounterSteering) {
+      longAccel += Math.min(3.2, Math.abs(vLateral) * 0.26 * car.driftState);
     }
   }
 
-  // Controlled Yaw Dynamics + Active Self-Centering Drift Gyro (eliminates spin-outs!)
-  const airControlMult = car.airborne ? 0.18 : 1.0;
+  // Agile Cornering Yaw + Directional Drift Stabilizer (flexible turn-in, zero spin-out!)
+  const airControlMult = car.airborne ? 0.15 : 1.0;
   const kinematicYaw = absSpeed > 0.35 ? (vForward / spec.wheelbase) * Math.tan(car.steerAngle) * airControlMult : 0;
 
-  // Modest, smooth oversteer assist ONLY when steering into the drift (never during counter-steer!)
+  // Controllable apex rotation assist during active corner drift (tightens line smoothly on steer-in)
   const driftOversteer =
-    !car.airborne && !isCounterSteering && car.driftState > 0.1 && vForward > 5.8
-      ? -input.steer * (isBrakeDrifting ? 0.34 : isDirtTrack ? 0.32 : 0.26) * car.driftState * Math.min(1, absSpeed / 15)
+    !car.airborne && !isCounterSteering && car.driftState > 0.12 && vForward > 5.8
+      ? -curvedSteer * (isBrakeDrifting ? 0.56 : isDirtTrack ? 0.46 : 0.38) * car.driftState * Math.min(1, absSpeed / 14)
       : 0;
 
-  // Active Slip-Angle Stabilizer (natural front-caster self-alignment prevents over-rotation & 180 spin-outs!)
-  const currentSlipAngle = Math.atan2(vLateral, Math.max(6.5, absSpeed));
-  // Note: turning right -> yawRate < 0 -> vLateral > 0 -> currentSlipAngle > 0.
-  // Adding +currentSlipAngle pulls yawRate back toward 0 (straightening the nose toward velocity!).
-  const slipSelfAlign = !car.airborne && absSpeed > 5.5
-    ? THREE.MathUtils.clamp(currentSlipAngle * (isCounterSteering ? 1.65 : 0.95), -0.85, 0.85)
-    : 0;
+  // Directional Slip-Angle Stabilizer:
+  // - While actively steering into a turn, NEVER fights normal cornering (only softly caps extreme >16° slip so spin-outs cannot happen!)
+  // - When releasing steer or counter-steering, immediately engages strong self-alignment to snap straight cleanly!
+  const currentSlipAngle = Math.atan2(vLateral, Math.max(6.2, absSpeed));
+  let slipSelfAlign = 0;
+  if (!car.airborne && absSpeed > 4.5) {
+    if (isCounterSteering || absSteerIn < 0.12) {
+      slipSelfAlign = THREE.MathUtils.clamp(
+        currentSlipAngle * (isCounterSteering ? 1.85 : 1.55),
+        -1.15,
+        1.15
+      );
+    } else {
+      const excessSlip = Math.max(0, Math.abs(currentSlipAngle) - 0.28);
+      if (excessSlip > 0) {
+        slipSelfAlign = Math.sign(currentSlipAngle) * Math.min(0.85, excessSlip * 1.45);
+      }
+    }
+  }
 
-  const maxYawCap = isHillTrack
-    ? THREE.MathUtils.lerp(2.15, 2.42, car.driftState)
-    : THREE.MathUtils.lerp(1.62, 1.84, car.driftState);
+  const maxYawCap =
+    isHillTrack || isKartTrack
+      ? THREE.MathUtils.lerp(1.88, 2.22, car.driftState)
+      : THREE.MathUtils.lerp(1.68, 2.04, car.driftState);
   const maxYawForSpeed = Math.min(
     maxYawCap,
-    ((isHillTrack ? 52 : 40) * totalGrip) / Math.max(isHillTrack ? 9.0 : 9.5, absSpeed)
+    ((isHillTrack || isKartTrack ? 46 : 42) * totalGrip) / Math.max(9.5, absSpeed)
   );
-  const rawYaw = (kinematicYaw + driftOversteer + slipSelfAlign) * (0.82 + 0.18 * surfaceGrip);
+  const rawYaw = (kinematicYaw + driftOversteer + slipSelfAlign) * (0.88 + 0.12 * surfaceGrip);
   const targetYawRate = THREE.MathUtils.clamp(rawYaw, -maxYawForSpeed, maxYawForSpeed);
-  const baseYawResponse = car.airborne
-    ? 2.4
+  const yawResponse = car.airborne
+    ? 2.2
     : isCounterSteering
-    ? 11.5
+    ? 13.0
+    : absSteerIn < 0.06
+    ? 13.5
     : isBrakeDrifting
-    ? 8.5
-    : THREE.MathUtils.lerp(THREE.MathUtils.lerp(10.5, 7.8, highSpeedFactor), 7.6, car.driftState);
-  const yawResponse = !car.airborne && isHillTrack ? baseYawResponse * 1.35 : baseYawResponse;
+    ? 9.6
+    : THREE.MathUtils.lerp(THREE.MathUtils.lerp(10.8, 8.2, highSpeedFactor), 8.6, car.driftState);
   car.yawRate = THREE.MathUtils.damp(car.yawRate, targetYawRate, yawResponse, dt);
   if (absSteerIn < 0.01 && Math.abs(vLateral) < 0.25 && Math.abs(car.yawRate) < 0.002) {
     car.yawRate = 0;
@@ -993,19 +1013,19 @@ export function stepCarPhysics(
   }
   vForward = THREE.MathUtils.clamp(vForward, -MAX_REVERSE_SPEED_MS, hardTopSpeedMs);
 
-  // Controlled centrifugal lateral slip: kicks out smoothly into a crisp drift arc without washing wide!
-  const baseSlipGain = THREE.MathUtils.lerp(0.18, 0.11, highSpeedFactor);
-  const driftSlipGain = isBrakeDrifting ? 0.68 : isDirtTrack ? 0.62 : 0.56;
+  // Expressive, controllable centrifugal drift slip: clean sideways carve through corners!
+  const baseSlipGain = THREE.MathUtils.lerp(0.14, 0.08, highSpeedFactor);
+  const driftSlipGain = isBrakeDrifting ? 0.64 : isDirtTrack ? 0.60 : 0.54;
   const lateralSlipGain = isCounterSteering
-    ? baseSlipGain
+    ? baseSlipGain * 0.85
     : THREE.MathUtils.lerp(baseSlipGain, driftSlipGain, car.driftState);
   vLateral -= vForward * car.yawRate * dt * lateralSlipGain;
 
-  // Anti-overshoot Pacejka lateral tire grip (strong progressive bite keeps the drift tight & controllable!)
-  const slipRatio = vLateral / Math.max(7, absSpeed);
-  const pacejka = Math.sin(1.4 * Math.atan(4.2 * slipRatio));
+  // Anti-overshoot Pacejka lateral tire grip (strong bite on straights, smooth progressive slide in drift!)
+  const slipRatio = vLateral / Math.max(6.8, absSpeed);
+  const pacejka = Math.sin(1.4 * Math.atan(4.0 * slipRatio));
   const maxLatAccel =
-    THREE.MathUtils.lerp(23.5, 14.8, car.driftState) * effectiveLatGrip * (isHillTrack ? 1.16 : 1.0);
+    THREE.MathUtils.lerp(24.5, 13.8, car.driftState) * effectiveLatGrip * (isHillTrack ? 1.06 : 1.0);
   const latDelta = -pacejka * maxLatAccel * dt;
   if (Math.abs(latDelta) >= Math.abs(vLateral)) {
     vLateral = 0;
@@ -1013,37 +1033,37 @@ export function stepCarPhysics(
     vLateral += latDelta;
   }
 
-  // Crisp lateral settling: holds a smooth controlled arc while steering, snaps straight on exit or counter-steer!
-  const straightDamp = (7.2 + highSpeedFactor * 2.4) * effectiveLatGrip;
-  const driftDamp = (isCounterSteering ? 5.6 : isBrakeDrifting ? 2.15 : isDirtTrack ? 2.35 : 2.65) * effectiveLatGrip;
+  // Crisp lateral settling on exit / counter-steer; smooth sustained slide while holding corner drift!
+  const straightDamp = (8.2 + highSpeedFactor * 2.6) * effectiveLatGrip;
+  const driftDamp = (isCounterSteering ? 6.4 : isBrakeDrifting ? 2.1 : isDirtTrack ? 2.2 : 2.5) * effectiveLatGrip;
   const latDamp =
     absSpeed < 3.5
-      ? 15
+      ? 16
       : absSteerIn < 0.08
-      ? Math.max(straightDamp * 0.85, driftDamp)
+      ? Math.max(straightDamp * 0.90, driftDamp)
       : THREE.MathUtils.lerp(straightDamp, driftDamp, car.driftState);
   vLateral *= Math.exp(-latDamp * dt);
 
-  // Soft slip-angle envelope (~26° max physics slip): guarantees the car ALWAYS stays in control and never skates sideways off track!
-  const maxAllowedLat = Math.max(1.8, absSpeed * (isDirtTrack ? 0.52 : 0.46));
+  // Controllable drift slip-angle envelope (~24° asphalt / ~27° dirt): juicy drifts, zero 180° spin-out!
+  const maxAllowedLat = Math.max(1.6, absSpeed * (isDirtTrack ? 0.50 : 0.44));
   if (Math.abs(vLateral) > maxAllowedLat) {
     vLateral = THREE.MathUtils.damp(vLateral, Math.sign(vLateral) * maxAllowedLat, 18, dt);
   }
   if (Math.abs(vLateral) < 0.03) vLateral = 0;
 
-  // Drift intensity telemetry, expressive visual slip yaw angle & live Drift Points scoring!
-  const slipMag = Math.abs(vLateral) / Math.max(6.2, absSpeed);
-  const slipDrift = absSpeed > 5.8 && !car.airborne ? THREE.MathUtils.clamp((slipMag - 0.04) * 4.8, 0, 1) : 0;
+  // Drift intensity telemetry, smooth expressive visual slip yaw angle & live Drift Points scoring!
+  const slipMag = Math.abs(vLateral) / Math.max(6.0, absSpeed);
+  const slipDrift = absSpeed > 5.5 && !car.airborne ? THREE.MathUtils.clamp((slipMag - 0.035) * 4.8, 0, 1) : 0;
   const rawDrift = !car.airborne
-    ? Math.max(slipDrift, car.driftState * (isBrakeDrifting ? 0.92 : absSteerIn > 0.16 ? 0.80 : 0.35))
+    ? Math.max(slipDrift, car.driftState * (isBrakeDrifting ? 0.96 : absSteerIn > 0.14 ? 0.84 : 0.34))
     : 0;
-  car.driftIntensity = THREE.MathUtils.damp(car.driftIntensity, rawDrift, 11.5, dt);
+  car.driftIntensity = THREE.MathUtils.damp(car.driftIntensity, rawDrift, 11.0, dt);
 
-  const visualLatSlip = Math.atan2(vLateral, Math.max(7.2, absSpeed));
-  const brakeVisualBias = isBrakeDrifting && !isCounterSteering ? -input.steer * 0.11 * car.driftState : 0;
+  const visualLatSlip = Math.atan2(vLateral, Math.max(6.8, absSpeed));
+  const brakeVisualBias = isBrakeDrifting && !isCounterSteering ? -curvedSteer * 0.11 * car.driftState : 0;
   const targetDriftAngle =
-    !car.airborne && absSpeed > 5.5
-      ? THREE.MathUtils.clamp(-visualLatSlip * 1.45 + brakeVisualBias, -0.48, 0.48)
+    !car.airborne && absSpeed > 5.2
+      ? THREE.MathUtils.clamp(-visualLatSlip * 1.24 + brakeVisualBias, -0.46, 0.46)
       : 0;
   car.driftAngle = THREE.MathUtils.damp(car.driftAngle, targetDriftAngle, 11.0, dt);
 
@@ -1093,14 +1113,14 @@ export function stepCarPhysics(
       ? sampleDiversionAt(updatedClosest.index, diversions)
       : { active: false, extraOuter: 0, islandHalfWidth: 0, centerOffset: 0 };
   const postCityTight = trackId === 'city-track' ? getCityStreetTightness(updatedClosest.index, samples.length) : 0;
-  const postBarrierOffset = barrierOffset - postCityTight * 5.85 + postDivInfo.extraOuter * 0.72;
-  // Side roads are freely drivable!
-  // - City Track: cars can enter the Italian travertine side road/sidewalk; buildings, poles, trees & Vespas block!
+  const postBarrierOffset = barrierOffset - postCityTight * 0.65 + postDivInfo.extraOuter * 0.72;
+  // Road corridor bounds:
+  // - City Track: narrow Indian bazaar street bounded tightly by continuous shoulder-to-shoulder shopfronts!
   // - Riverside: cars can enter the side road & meadow gaps; wooden fences, trees, poles, rocks & logs block!
   // - Closed Circuits (Area 83 Off-Road / Racing / Hill / Stadium / Go-Kart): cars stay bounded by visible tire/Armco barriers!
   const maxLat =
     trackId === 'city-track'
-      ? postBarrierOffset + 14.0
+      ? postBarrierOffset - 0.85
       : trackId === 'riverside-track'
       ? postBarrierOffset + 24.0
       : postBarrierOffset - 1.02;
@@ -1409,7 +1429,7 @@ export function stepCarPhysics(
   // =========================================================================
   const postRoad = sampleSmoothRoadY(car.x, car.z, samples, updatedClosest.index);
   const absPostLat = Math.abs(updatedClosest.lateral);
-  const cityRoadHalf = roadWidth * 0.5 - postCityTight * 2.85 + postDivInfo.extraOuter;
+  const cityRoadHalf = roadWidth * 0.5 - postCityTight * 0.65 + postDivInfo.extraOuter;
   const citySidewalkLift =
     trackId === 'city-track'
       ? THREE.MathUtils.smoothstep(absPostLat, cityRoadHalf - 0.1, cityRoadHalf + 0.45) * 0.135
@@ -1941,7 +1961,7 @@ export function computeAiInput(
   let safeHalfWidth = roadWidth * 0.5 - 1.55;
   if (trackId === 'city-track') {
     const cityTight = getCityStreetTightness(targetIdx, n);
-    safeHalfWidth = Math.max(2.35, roadWidth * 0.5 - cityTight * 2.85 - 1.35);
+    safeHalfWidth = Math.max(2.6, roadWidth * 0.5 - cityTight * 0.65 - 1.25);
   }
 
   // 1. Dynamic Apex-Seeking Racing Line (dives smoothly to the inside kerb on corners!)

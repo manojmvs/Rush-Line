@@ -260,11 +260,11 @@ export function RaceHud({
 
   const setWheelAngleDeg = useCallback(
     (deg: number) => {
-      const clamped = Math.max(-115, Math.min(115, deg));
+      const clamped = Math.max(-90, Math.min(90, deg));
       wheelDegRef.current = clamped;
-      // Full steering lock reached smoothly at ±95 degrees of wheel rotation
-      const norm = Math.max(-1, Math.min(1, clamped / 95));
-      touchInputRef.current.wheelSteer = Math.abs(norm) < 0.03 ? 0 : norm;
+      // Full steering lock reached smoothly at ±90 degrees of wheel rotation
+      const norm = Math.max(-1, Math.min(1, clamped / 90));
+      touchInputRef.current.wheelSteer = Math.abs(norm) < 0.04 ? 0 : norm;
       if (wheelSvgRef.current) {
         wheelSvgRef.current.style.transform = `rotate(${clamped.toFixed(1)}deg)`;
       }
@@ -1734,14 +1734,14 @@ export function RaceHud({
                     ? 'Side Road / Shoulder'
                     : telemetry.surface === 'kerb'
                     ? trackId === 'city-track'
-                      ? 'Italian Piazza Side Road'
+                      ? 'Bazaar Market Sidewalk'
                       : 'Road Border — Kerb'
                     : trackId === 'offroad-track'
                     ? 'Rolling Hills Dirt Rally'
                     : trackId === 'hill-track'
                     ? 'Shiradi Mountain Pass'
                     : trackId === 'city-track'
-                    ? 'Italian Cobblestone Street'
+                    ? 'Old City Bazaar Street'
                     : trackId === 'riverside-track'
                     ? 'Riverside Circuit Road'
                     : trackId === 'stadium-track'
