@@ -154,7 +154,7 @@ export function GarageDock({
             <button
               type="button"
               onClick={onGoToSelectRace}
-              title="Win races to earn 500 / 300 / 100 Coins"
+              title="Race Win: 400 · Last Man Standing: 1,000 · Championship: 3,000 Coins"
               className="w-6 h-6 lg:w-7 lg:h-7 bg-[#FFD014] hover:bg-[#ffe04d] text-[#0B1220] flex items-center justify-center font-black text-xs lg:text-sm rounded-xs transition-colors"
             >
               <span className="skew-x-12 leading-none">+</span>
@@ -191,7 +191,10 @@ export function GarageDock({
           </div>
 
           {/* Dark Navy Stats Container (internally scrollable on ultra-short viewports, zero external overlap) */}
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scroll bg-[#0F1726]/92 border border-white/15 rounded-lg p-2 pt-2.5 lg:p-3 lg:pt-3.5 space-y-1.5 lg:space-y-2.5 shadow-xl">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scroll bg-[#0F1726]/92 border border-white/15 rounded-lg p-2 pt-2.5 lg:p-3 lg:pt-3.5 space-y-1.5 lg:space-y-2 shadow-xl">
+            <div className="text-[9px] lg:text-[10px] font-display italic font-bold text-emerald-300 truncate bg-emerald-500/10 border border-emerald-400/25 rounded px-1.5 py-0.5">
+              {spec.featureTag}
+            </div>
             {[
               {
                 label: 'Top Speed',
@@ -206,13 +209,13 @@ export function GarageDock({
                 icon: Zap,
               },
               {
-                label: 'Handling',
-                val: stats.handlingRating,
-                delta: suspLv > 1 ? `+${(suspLv - 1) * 4}` : null,
+                label: 'Steer Comfort',
+                val: stats.steeringComfortRating,
+                delta: suspLv > 1 ? `+${suspLv}` : null,
                 icon: Sliders,
               },
               {
-                label: 'Grip',
+                label: 'Grip & Drive',
                 val: gripRating,
                 delta: tireLv > 1 ? `+${(tireLv - 1) * 5}` : null,
                 icon: Disc,
@@ -273,7 +276,7 @@ export function GarageDock({
                     </span>
                   </button>
                   <div className="hidden lg:block text-[10px] text-slate-400 text-center">
-                    Win Races · 1st: 500 · 2nd: 300 · 3rd: 100
+                    Win: 400 · LMS: 1,000 · Champ: 3,000
                   </div>
                 </div>
               ) : (
@@ -667,10 +670,14 @@ export function GarageDock({
                       <span className="font-display italic font-bold text-white truncate">
                         {c.name}
                       </span>
-                      {!unlocked && (
+                      {!unlocked ? (
                         <span className="inline-flex items-center gap-0.5 text-[#FFD014] font-mono-tabular font-bold shrink-0">
                           <Lock className="w-2 h-2 lg:w-2.5 lg:h-2.5" />
-                          {c.unlockCost}
+                          {c.unlockCost.toLocaleString()}
+                        </span>
+                      ) : (
+                        <span className="text-emerald-400 font-mono-tabular font-bold shrink-0">
+                          {c.unlockCost === 0 ? 'FREE' : 'OWN'}
                         </span>
                       )}
                     </div>

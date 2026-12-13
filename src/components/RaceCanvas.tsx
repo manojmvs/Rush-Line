@@ -371,7 +371,7 @@ export function RaceCanvas({
         ? localMpEntry.gridSlot
         : isLastManStanding
         ? 7
-        : mode === 'quick-race'
+        : mode === 'quick-race' || mode === 'championship'
         ? 3
         : 0;
 
@@ -421,7 +421,7 @@ export function RaceCanvas({
         ? 0
         : isLastManStanding
         ? 14
-        : mode === 'quick-race'
+        : mode === 'quick-race' || mode === 'championship'
         ? 5
         : fillWithAi
         ? Math.max(0, 6 - (multiplayerPlayers?.length ?? 1))
@@ -1586,7 +1586,7 @@ export function RaceCanvas({
                 lockedFinishTimeMs = Math.round(raceElapsedMs);
                 lockedPlayerLap = playerCar.lap;
                 lockedStandings = buildStandings();
-              } else if (leaderFinished && mode !== 'time-trial') {
+              } else if (leaderFinished && mode !== 'time-trial' && mode !== 'championship') {
                 const liveStandings = buildStandings();
                 const playerPos = liveStandings.find((s) => s.isPlayer)?.position ?? 1;
                 if (playerPos > 3) {

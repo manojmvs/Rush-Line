@@ -103,6 +103,7 @@ export interface ComputedStats {
   speedRating: number; // 0..100
   accelRating: number; // 0..100
   handlingRating: number; // 0..100
+  steeringComfortRating: number; // 0..100 — rises clearly with car price tier
   nitroRating: number; // 0..100
   peakPowerKw: number;
   topSpeedKmh: number;
@@ -133,19 +134,28 @@ export function computeVehicleStats(config: VehicleConfig): ComputedStats {
     config.aero === 'high-downforce' ? 0.045 : config.aero === 'balanced' ? 0.015 : -0.02;
   const suspHandlingBonus =
     config.suspension === 'stiff' ? 0.05 : config.suspension === 'balanced' ? 0.025 : 0;
+  const comfortTuneBonus =
+    (config.suspension === 'balanced' ? 2 : config.suspension === 'stiff' ? 1 : 0) +
+    (config.tireCompound === 'racing-slick' ? 2 : config.tireCompound === 'semi-slick' ? 1 : 0);
 
   const peakPowerKw = Math.round(base.basePowerKw * engineMult);
   const drag = Math.max(0.21, base.dragCoeff + aeroDragBonus);
-  // Calibrated so default Apex GT-R (Stage 3, Balanced Aero) hits exactly 180 km/h in 6th gear,
-  // while higher-tier unlockable cars scale cleanly up to ~232 km/h.
-  const topSpeedKmh = Math.round(136 + (peakPowerKw / base.massKg) * 160 - drag * 60);
+  // Calibrated so free Apex GT-R (Stage 3, Balanced Aero) hits 180 km/h in 6th gear,
+  // while higher-priced cars scale progressively up to ~248 km/h (Hyperion LM).
+  const topSpeedKmh = Math.round(138 + (peakPowerKw / base.massKg) * 165 - drag * 55);
   const gripCoeff = base.baseGrip + tireGripBonus + aeroGripBonus;
+  const steeringComfortRating = THREE.MathUtils.clamp(
+    Math.round(base.steeringComfort + comfortTuneBonus),
+    55,
+    100
+  );
 
   return {
-    speedRating: THREE.MathUtils.clamp(Math.round(((topSpeedKmh - 135) / 100) * 100), 15, 100),
-    accelRating: THREE.MathUtils.clamp(Math.round(((peakPowerKw / base.massKg - 0.28) / 0.36) * 100), 15, 100),
-    handlingRating: THREE.MathUtils.clamp(Math.round(((gripCoeff + suspHandlingBonus - 0.95) / 0.52) * 100), 15, 100),
-    nitroRating: Math.min(100, 38 + config.nitroLevel * 12),
+    speedRating: THREE.MathUtils.clamp(Math.round(((topSpeedKmh - 140) / 115) * 100), 20, 100),
+    accelRating: THREE.MathUtils.clamp(Math.round(((peakPowerKw / base.massKg - 0.25) / 0.55) * 100), 20, 100),
+    handlingRating: THREE.MathUtils.clamp(Math.round(((gripCoeff + suspHandlingBonus - 0.96) / 0.62) * 100), 20, 100),
+    steeringComfortRating,
+    nitroRating: Math.min(100, Math.round(34 + config.nitroLevel * 10 + (base.speedBoostMult - 1) * 65)),
     peakPowerKw,
     topSpeedKmh,
     gripCoeff,
@@ -399,6 +409,8 @@ export function stepCarPhysics(
 } {
   const spec = CHASSIS_SPECS[car.config.chassisId];
   const stats = computeVehicleStats(car.config);
+  const comfortNorm = THREE.MathUtils.clamp((spec.steeringComfort - 64) / 35, 0, 1);
+  const fastBoostMult = spec.speedBoostMult ?? 1.0;
   const engineMult = 1 + (car.config.engineLevel - 1) * 0.09;
   const tireGripMult =
     car.config.tireCompound === 'racing-slick' ? 1.18 : car.config.tireCompound === 'semi-slick' ? 1.09 : 1.0;
@@ -643,9 +655,9 @@ export function stepCarPhysics(
   }
 
   // =========================================================================
-  // 2. NITRO WITH HYSTERESIS (Prevents empty-tank ON/OFF strobing & shake!)
+  // 2. NITRO WITH HYSTERESIS (Higher-priced cars recharge faster & burn cleaner!)
   // =========================================================================
-  const nitroDrainRate = 24 - car.config.nitroLevel * 2.0;
+  const nitroDrainRate = (24 - car.config.nitroLevel * 2.0) * (1 - comfortNorm * 0.22);
   if (car.nitroDepletedLock && car.nitroEnergy >= 14) {
     car.nitroDepletedLock = false;
   }
@@ -664,8 +676,9 @@ export function stepCarPhysics(
       car.nitroActive = false;
     }
   } else {
-    const driftCharge = car.driftIntensity * 14;
-    car.nitroEnergy = Math.min(100, car.nitroEnergy + (2.8 + driftCharge) * dt);
+    const driftCharge = car.driftIntensity * (14 + comfortNorm * 6);
+    const passiveRegen = 2.8 * (1 + comfortNorm * 0.55);
+    car.nitroEnergy = Math.min(100, car.nitroEnergy + (passiveRegen + driftCharge) * dt);
   }
 
   // =========================================================================
@@ -745,20 +758,24 @@ export function stepCarPhysics(
       rpmEfficiency = THREE.MathUtils.clamp(0.64 + ((rawGearRpm - IDLE_RPM) / (3800 - IDLE_RPM)) * 0.36, 0.64, 1.0);
     }
 
-    const shiftBonus = (car.shiftBoostTimer > 0 ? 1.12 : 1.0) * (car.driftBoostTimer > 0 ? 1.14 : 1.0);
+    const shiftBonus =
+      (car.shiftBoostTimer > 0 ? 1.12 + comfortNorm * 0.07 : 1.0) *
+      (car.driftBoostTimer > 0 ? 1.14 + comfortNorm * 0.08 : 1.0);
     const rawDriveForce =
       input.throttle *
       baseDriveAccel *
+      (0.96 + 0.04 * fastBoostMult) *
       gearTorque *
       rpmEfficiency *
       shiftBonus *
       (0.80 + 0.20 * surfaceGrip);
 
     // Effective top speed ceiling for current gear (reduced automatically on red/white border and mud)
-    const driftBoostCap = car.driftBoostTimer > 0 ? 1.06 : 1.0;
+    const driftBoostCap = car.driftBoostTimer > 0 ? 1.06 + comfortNorm * 0.03 : 1.0;
+    const nitroTopSpeedFactor = 1.16 + comfortNorm * 0.05;
     const rawCeiling =
       car.gear === 6 && car.nitroActive
-        ? gearMaxSpeed * 1.16
+        ? gearMaxSpeed * nitroTopSpeedFactor
         : gearMaxSpeed * driftBoostCap;
     const activeCeiling = Math.min(rawCeiling, baseTopSpeedMs * surfaceSpeedFactor * driftBoostCap);
 
@@ -798,9 +815,9 @@ export function stepCarPhysics(
     }
 
     if (car.nitroActive) {
-      const nitroCap = car.gear === 6 ? baseTopSpeedMs * 1.17 : gearMaxSpeed * 1.04;
+      const nitroCap = car.gear === 6 ? baseTopSpeedMs * (1.17 + comfortNorm * 0.05) : gearMaxSpeed * 1.05;
       if (vForward < nitroCap) {
-        const nitroPull = 8.4 + car.config.nitroLevel * 1.15;
+        const nitroPull = (8.4 + car.config.nitroLevel * 1.15) * fastBoostMult;
         longAccel += nitroPull;
       }
     }
@@ -854,20 +871,25 @@ export function stepCarPhysics(
     car.steerHoldTime = Math.max(0, car.steerHoldTime - dt * 4.8);
   }
 
-  // Flexible, nimble speed-sensitive steering (crisp turn-in at corner speeds, composed on fast straights)
-  const curvedSteer = Math.sign(input.steer) * Math.pow(Math.min(1, absSteerIn), 1.08);
+  // Flexible, nimble speed-sensitive steering — scales Steering Comfort smoothly with car price!
+  // Expensive cars give effortless low-speed turn-in, ultra-composed high-speed poise, and crisp zero-wobble centering.
+  const curvedSteer = Math.sign(input.steer) * Math.pow(Math.min(1, absSteerIn), 1.08 - comfortNorm * 0.06);
   const speedSteerScale = isHillTrack
-    ? 1 / (1 + absSpeed * 0.032 + absSpeed * absSpeed * 0.00032)
-    : 1 / (1 + absSpeed * 0.038 + absSpeed * absSpeed * 0.00038);
-  const trackSteerGain = isHillTrack ? 1.16 : isCityTrack || isDirtTrack ? 1.08 : 1.04;
-  const highSpeedFactor = THREE.MathUtils.clamp(absSpeed / 52, 0, 1);
-  const maxLockedSteer = THREE.MathUtils.lerp(0.46, 0.19, highSpeedFactor);
+    ? 1 / (1 + absSpeed * (0.032 - comfortNorm * 0.004) + absSpeed * absSpeed * 0.00030)
+    : 1 / (1 + absSpeed * (0.038 - comfortNorm * 0.005) + absSpeed * absSpeed * 0.00035);
+  const trackSteerGain = (isHillTrack ? 1.16 : isCityTrack || isDirtTrack ? 1.08 : 1.04) * (1 + comfortNorm * 0.09);
+  const highSpeedFactor = THREE.MathUtils.clamp(absSpeed / 56, 0, 1);
+  const maxLockedSteer = THREE.MathUtils.lerp(0.46 + comfortNorm * 0.04, 0.19 + comfortNorm * 0.03, highSpeedFactor);
   const rawTargetSteer = -curvedSteer * spec.maxSteerRad * trackSteerGain * speedSteerScale;
   const targetSteer = THREE.MathUtils.clamp(rawTargetSteer, -maxLockedSteer, maxLockedSteer);
   const steerLambda =
     absSteerIn > 0.01
-      ? THREE.MathUtils.lerp(isHillTrack ? 13.0 : 12.0, isHillTrack ? 8.8 : 8.2, highSpeedFactor)
-      : 16.0;
+      ? THREE.MathUtils.lerp(
+          (isHillTrack ? 13.0 : 12.0) + comfortNorm * 2.8,
+          (isHillTrack ? 8.8 : 8.2) + comfortNorm * 2.2,
+          highSpeedFactor
+        )
+      : 16.0 + comfortNorm * 5.0;
   car.steerAngle = THREE.MathUtils.damp(car.steerAngle, targetSteer, steerLambda, dt);
   if (absSteerIn < 0.01 && Math.abs(car.steerAngle) < 0.0008) {
     car.steerAngle = 0;
@@ -938,15 +960,15 @@ export function stepCarPhysics(
     car.nitroEnergy = Math.min(100, car.nitroEnergy + 10);
   }
 
-  // Progressive drift lateral grip: loosens rear enough for juicy powerslides while keeping front-end bite!
-  const driftGripFloor = isDirtTrack ? 0.48 : isBrakeDrifting ? 0.50 : 0.56;
+  // Progressive drift lateral grip: higher-tier cars keep extra front-end bite & cleaner cornering hold!
+  const driftGripFloor = (isDirtTrack ? 0.48 : isBrakeDrifting ? 0.50 : 0.56) + comfortNorm * 0.08;
   const effectiveLatGrip = totalGrip * THREE.MathUtils.lerp(1.0, driftGripFloor, car.driftState);
 
   // Cornering scrub trims excess entry speed while apex throttle pulls cleanly through the drift!
   if (car.driftState > 0.16 && !isBrakeDrifting && !car.airborne) {
-    longAccel -= car.driftState * (isDirtTrack ? 1.55 : 1.35) * (0.35 + 0.65 * highSpeedFactor);
+    longAccel -= car.driftState * (isDirtTrack ? 1.55 : 1.35) * (1 - comfortNorm * 0.25) * (0.35 + 0.65 * highSpeedFactor);
     if (input.throttle > 0.2 && !isCounterSteering) {
-      longAccel += Math.min(3.2, Math.abs(vLateral) * 0.26 * car.driftState);
+      longAccel += Math.min(3.8, Math.abs(vLateral) * (0.26 + comfortNorm * 0.08) * car.driftState);
     }
   }
 
@@ -960,29 +982,29 @@ export function stepCarPhysics(
       ? -curvedSteer * (isBrakeDrifting ? 0.56 : isDirtTrack ? 0.46 : 0.38) * car.driftState * Math.min(1, absSpeed / 14)
       : 0;
 
-  // Directional Slip-Angle Stabilizer:
-  // - While actively steering into a turn, NEVER fights normal cornering (only softly caps extreme >16° slip so spin-outs cannot happen!)
-  // - When releasing steer or counter-steering, immediately engages strong self-alignment to snap straight cleanly!
+  // Directional Slip-Angle Stabilizer (higher Steering Comfort strengthens effortless self-alignment!)
   const currentSlipAngle = Math.atan2(vLateral, Math.max(6.2, absSpeed));
+  const comfortAlignMult = 1 + comfortNorm * 0.32;
   let slipSelfAlign = 0;
   if (!car.airborne && absSpeed > 4.5) {
     if (isCounterSteering || absSteerIn < 0.12) {
       slipSelfAlign = THREE.MathUtils.clamp(
-        currentSlipAngle * (isCounterSteering ? 1.85 : 1.55),
-        -1.15,
-        1.15
+        currentSlipAngle * (isCounterSteering ? 1.85 : 1.55) * comfortAlignMult,
+        -1.35,
+        1.35
       );
     } else {
-      const excessSlip = Math.max(0, Math.abs(currentSlipAngle) - 0.28);
+      const excessSlip = Math.max(0, Math.abs(currentSlipAngle) - (0.28 - comfortNorm * 0.04));
       if (excessSlip > 0) {
-        slipSelfAlign = Math.sign(currentSlipAngle) * Math.min(0.85, excessSlip * 1.45);
+        slipSelfAlign = Math.sign(currentSlipAngle) * Math.min(1.0, excessSlip * 1.45 * comfortAlignMult);
       }
     }
   }
 
-  const maxYawCap = isHillTrack
-    ? THREE.MathUtils.lerp(1.88, 2.22, car.driftState)
-    : THREE.MathUtils.lerp(1.68, 2.04, car.driftState);
+  const maxYawCap =
+    (isHillTrack
+      ? THREE.MathUtils.lerp(1.88, 2.22, car.driftState)
+      : THREE.MathUtils.lerp(1.68, 2.04, car.driftState)) * (1 + comfortNorm * 0.08);
   const maxYawForSpeed = Math.min(
     maxYawCap,
     ((isHillTrack ? 46 : 42) * totalGrip) / Math.max(9.5, absSpeed)
@@ -992,19 +1014,23 @@ export function stepCarPhysics(
   const yawResponse = car.airborne
     ? 2.2
     : isCounterSteering
-    ? 13.0
+    ? 13.0 + comfortNorm * 3.0
     : absSteerIn < 0.06
-    ? 13.5
+    ? 13.5 + comfortNorm * 3.2
     : isBrakeDrifting
-    ? 9.6
-    : THREE.MathUtils.lerp(THREE.MathUtils.lerp(10.8, 8.2, highSpeedFactor), 8.6, car.driftState);
+    ? 9.6 + comfortNorm * 1.8
+    : THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(10.8 + comfortNorm * 2.2, 8.2 + comfortNorm * 1.8, highSpeedFactor),
+        8.6 + comfortNorm * 1.8,
+        car.driftState
+      );
   car.yawRate = THREE.MathUtils.damp(car.yawRate, targetYawRate, yawResponse, dt);
   if (absSteerIn < 0.01 && Math.abs(vLateral) < 0.25 && Math.abs(car.yawRate) < 0.002) {
     car.yawRate = 0;
   }
 
   // Integrate forward speed cleanly (prevent straight-line mobile brake from crossing 0 into reverse creep)
-  const hardTopSpeedMs = baseTopSpeedMs * 1.19;
+  const hardTopSpeedMs = baseTopSpeedMs * (1.19 + comfortNorm * 0.05);
   const prevVForward = vForward;
   vForward += longAccel * dt;
   if (isPureBrake && !isBrakeDrifting && (prevVForward * vForward <= 0 || Math.abs(vForward) < 0.08)) {
@@ -1662,12 +1688,22 @@ export function stepCarPhysics(
   //    brake nose-dive, outward cornering roll, surface/dirt/kerb jounce, and
   //    deep compression + damped rebound on jump landings!
   // =========================================================================
-  const suspSpec =
+  const baseSuspSpec =
     car.config.suspension === 'stiff'
       ? { kHeave: 132, cHeave: 16.5, kPitch: 96, cPitch: 13.8, kRoll: 92, cRoll: 13.2, travel: 0.80 }
       : car.config.suspension === 'soft'
       ? { kHeave: 76, cHeave: 10.8, kPitch: 56, cPitch: 9.0, kRoll: 52, cRoll: 8.6, travel: 1.24 }
       : { kHeave: 100, cHeave: 13.2, kPitch: 74, cPitch: 11.2, kRoll: 70, cRoll: 10.8, travel: 1.0 };
+  // Higher-priced cars feature active damper comfort: crisper rebound control & reduced harsh road jolt!
+  const suspSpec = {
+    kHeave: baseSuspSpec.kHeave * (1 + comfortNorm * 0.14),
+    cHeave: baseSuspSpec.cHeave * (1 + comfortNorm * 0.24),
+    kPitch: baseSuspSpec.kPitch * (1 + comfortNorm * 0.14),
+    cPitch: baseSuspSpec.cPitch * (1 + comfortNorm * 0.24),
+    kRoll: baseSuspSpec.kRoll * (1 + comfortNorm * 0.18),
+    cRoll: baseSuspSpec.cRoll * (1 + comfortNorm * 0.26),
+    travel: baseSuspSpec.travel * (1 - comfortNorm * 0.16),
+  };
 
   const aeroStiffScale = THREE.MathUtils.lerp(1.0, 0.62, highSpeedFactor);
   const speedFeel = THREE.MathUtils.clamp(absSpeed / 14, 0, 1.35);
@@ -1711,7 +1747,8 @@ export function stepCarPhysics(
       trackId === 'offroad-track' ? 1.55 : trackId === 'city-track' ? 0.85 : 0.72;
     const surfaceExtra =
       car.surface === 'offtrack' ? 2.15 : car.surface === 'kerb' ? 1.55 : 0;
-    const roughAmp = (trackBaseRough + surfaceExtra) * speedFeel;
+    const comfortIsolation = 1 - comfortNorm * 0.32;
+    const roughAmp = (trackBaseRough + surfaceExtra) * speedFeel * comfortIsolation;
 
     bumpHeaveForce = (lowWave * 0.68 + midWave * 0.48) * roughAmp * 1.38;
     bumpPitchForce = (midWave * 0.55 - lowWave * 0.25) * roughAmp * 0.55;

@@ -245,7 +245,13 @@ function persistLeaderboard(): void {
   }
 }
 
-const VALID_MODES = new Set<GameMode>(['quick-race', 'last-man-standing', 'multiplayer', 'time-trial']);
+const VALID_MODES = new Set<GameMode>([
+  'quick-race',
+  'last-man-standing',
+  'championship',
+  'multiplayer',
+  'time-trial',
+]);
 const VALID_CHASSIS = new Set<ChassisId>([
   'apex-gtr',
   'drift-s15',

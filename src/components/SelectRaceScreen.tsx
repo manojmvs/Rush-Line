@@ -24,8 +24,12 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  CHAMPIONSHIP_ENTRY_FEE,
+  CHAMPIONSHIP_PRIZE_COINS,
   CHASSIS_ORDER,
   CHASSIS_SPECS,
+  LAST_MAN_STANDING_PRIZE_COINS,
+  RACE_PRIZE_COINS,
   TRACK_ORDER,
   TRACK_SPECS,
   type ChassisId,
@@ -93,6 +97,10 @@ export function SelectRaceScreen({
   const isUnlocked = unlockedChassis.includes(vehicle.chassisId);
   const canAfford = coins >= spec.unlockCost;
   const gripRating = Math.min(100, Math.round(stats.gripCoeff * 64));
+  const isChampionship = selectedMode === 'championship';
+  const canAffordChampionship = coins >= CHAMPIONSHIP_ENTRY_FEE;
+  const championshipCoinsNeeded = Math.max(0, CHAMPIONSHIP_ENTRY_FEE - coins);
+  const startBlocked = isChampionship && !canAffordChampionship;
 
   const currentIdx = CHASSIS_ORDER.indexOf(vehicle.chassisId);
   const stepCar = (dir: -1 | 1) => {
@@ -168,11 +176,15 @@ export function SelectRaceScreen({
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] lg:text-xs">
-              <span className="font-display italic font-bold text-white">{spec.name}</span>
+            <div className="flex items-center gap-1.5 lg:gap-2 text-[10px] lg:text-xs min-w-0">
+              <span className="font-display italic font-bold text-white truncate">{spec.name}</span>
               <span className="text-slate-400">·</span>
-              <span className="font-mono-tabular text-[#FFD014] font-semibold">
+              <span className="font-mono-tabular text-[#FFD014] font-semibold shrink-0">
                 {stats.topSpeedKmh} km/h
+              </span>
+              <span className="hidden lg:inline text-slate-400">·</span>
+              <span className="hidden lg:inline text-emerald-300 font-semibold truncate">
+                {spec.featureTag}
               </span>
             </div>
           </div>
@@ -205,13 +217,13 @@ export function SelectRaceScreen({
               <ChevronRight className="w-5 h-5" />
             </button>
 
-            {/* Floating Right Stat Card (exact layout of race_selection_screen!) */}
-            <div className="hidden sm:flex flex-col gap-2 absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-[174px] bg-[#0D1524]/90 border border-white/15 rounded-lg p-2.5 shadow-xl">
+            {/* Floating Right Stat Card */}
+            <div className="hidden sm:flex flex-col gap-2 absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-[178px] bg-[#0D1524]/92 border border-white/15 rounded-lg p-2.5 shadow-xl">
               {[
                 { label: 'Top Speed', val: stats.speedRating, icon: Gauge },
                 { label: 'Acceleration', val: stats.accelRating, icon: Zap },
-                { label: 'Handling', val: stats.handlingRating, icon: Sliders },
-                { label: 'Grip', val: gripRating, icon: Disc },
+                { label: 'Steer Comfort', val: stats.steeringComfortRating, icon: Sliders },
+                { label: 'Grip & Drive', val: gripRating, icon: Disc },
               ].map((row) => {
                 const Icon = row.icon;
                 return (
@@ -279,8 +291,24 @@ export function SelectRaceScreen({
                       chassisId={cid}
                       primaryColor={selected ? vehicle.primaryColor : c.defaultColor}
                       accentColor={selected ? vehicle.accentColor : c.defaultAccent}
-                      className="w-full h-8 sm:h-10"
+                      className="w-full h-7 sm:h-9"
                     />
+                    <div className="w-full flex items-center justify-between gap-0.5 text-[8px] sm:text-[9px] leading-none mt-0.5 px-0.5">
+                      <span className="font-display italic font-bold text-white truncate">
+                        {c.name.split(' ')[0]}
+                      </span>
+                      <span
+                        className={`font-mono-tabular font-bold shrink-0 ${
+                          unlocked ? 'text-emerald-400' : 'text-[#FFD014]'
+                        }`}
+                      >
+                        {c.unlockCost === 0
+                          ? 'FREE'
+                          : unlocked
+                          ? 'OWN'
+                          : c.unlockCost.toLocaleString()}
+                      </span>
+                    </div>
                     {!unlocked && (
                       <span className="absolute top-0.5 right-0.5 bg-[#0B1220]/90 text-[#FFD014] rounded-xs px-1 py-0.5 text-[8px] font-mono-tabular font-bold flex items-center gap-0.5">
                         <Lock className="w-2 h-2" />
@@ -299,27 +327,33 @@ export function SelectRaceScreen({
             <div className="-skew-x-12 bg-[#FFD014] px-3 py-0.5 lg:px-3.5 lg:py-1 inline-flex items-center gap-1.5 shadow">
               <MapPin className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-[#0B1220] skew-x-12" />
               <span className="skew-x-12 font-display italic font-black text-[11px] lg:text-sm text-[#0B1220] tracking-wide">
-                SELECT TRACK
+                {isChampionship ? 'CHAMPIONSHIP TOUR' : 'SELECT TRACK'}
               </span>
             </div>
-            <span className="text-[10px] lg:text-[11px] text-slate-400 font-mono-tabular">
-              {selectedMode === 'last-man-standing'
-                ? '15 Cars · Last Car Eliminated Each Lap · 1st: 1,000'
-                : '1st: 500 · 2nd: 300 · 3rd: 150'}
+            <span className="text-[10px] lg:text-[11px] text-[#FFD014] font-mono-tabular font-semibold truncate">
+              {isChampionship
+                ? `Fee: ${CHAMPIONSHIP_ENTRY_FEE.toLocaleString()} · Prize: ${CHAMPIONSHIP_PRIZE_COINS.toLocaleString()}`
+                : selectedMode === 'last-man-standing'
+                ? `15 Cars · 1st: ${LAST_MAN_STANDING_PRIZE_COINS.toLocaleString()} Coins`
+                : selectedMode === 'time-trial'
+                ? 'Solo Track Record'
+                : `Win: ${RACE_PRIZE_COINS[1]} · 2nd: ${RACE_PRIZE_COINS[2]} · 3rd: ${RACE_PRIZE_COINS[3]}`}
             </span>
           </div>
 
           <div className="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2 overflow-y-auto custom-scroll pr-1">
-            {TRACK_ORDER.map((tid) => {
+            {TRACK_ORDER.map((tid, idx) => {
               const tr = TRACK_SPECS[tid];
-              const active = selectedTrack === tid;
+              const active = isChampionship ? idx === 0 : selectedTrack === tid;
               return (
                 <button
                   key={tid}
                   type="button"
                   onClick={() => onSelectTrack(tid)}
                   className={`relative shrink-0 h-[56px] lg:h-[70px] rounded-lg border-2 overflow-hidden flex items-center gap-2 lg:gap-3 p-1 pr-2 lg:p-1.5 lg:pr-3 text-left transition-all ${
-                    active
+                    isChampionship
+                      ? 'bg-[#192842] border-[#FFD014]/80 shadow-[0_0_12px_rgba(255,208,20,0.22)]'
+                      : active
                       ? 'bg-[#192842] border-[#FFD014] shadow-[0_0_16px_rgba(255,208,20,0.35)]'
                       : 'bg-[#121D30] border-white/12 hover:border-white/30'
                   }`}
@@ -330,8 +364,15 @@ export function SelectRaceScreen({
                   </div>
 
                   <div className="flex-1 min-w-0 z-10">
-                    <div className="font-display italic font-black text-xs lg:text-base text-white truncate">
-                      {tr.name}
+                    <div className="flex items-center gap-1.5">
+                      {isChampionship && (
+                        <span className="px-1.5 py-0.5 rounded-xs bg-[#FFD014] text-[#0B1220] text-[9px] font-display italic font-black shrink-0">
+                          R{idx + 1}
+                        </span>
+                      )}
+                      <span className="font-display italic font-black text-xs lg:text-base text-white truncate">
+                        {tr.name}
+                      </span>
                     </div>
                     <div className="text-[10px] lg:text-[11px] text-slate-300 truncate">
                       {TRACK_SUBTITLES[tid]}
@@ -342,7 +383,7 @@ export function SelectRaceScreen({
                   </div>
 
                   <CheckeredAccent
-                    color={active ? '#FFD014' : '#475569'}
+                    color={active || isChampionship ? '#FFD014' : '#475569'}
                     className="w-7 h-4 lg:w-10 lg:h-6 shrink-0 opacity-85"
                   />
                 </button>
@@ -368,8 +409,9 @@ export function SelectRaceScreen({
                 onChange={(e) => onSelectMode(e.target.value as GameMode)}
                 className="h-7 px-2 rounded bg-[#162338] border border-white/18 text-xs font-display italic font-bold text-white focus:outline-none focus:border-[#FFD014]"
               >
-                <option value="quick-race">Quick Race</option>
-                <option value="last-man-standing">Last Man Standing (15 Cars)</option>
+                <option value="quick-race">Quick Race (Win: 400 Coins)</option>
+                <option value="last-man-standing">Last Man Standing (Win: 1,000 Coins)</option>
+                <option value="championship">Championship (Fee: 1,500 · Win: 3,000)</option>
                 <option value="time-trial">Time Trial</option>
                 <option value="multiplayer">Multiplayer</option>
               </select>
@@ -473,11 +515,27 @@ export function SelectRaceScreen({
         {/* BIG BOLD YELLOW SKEWED START RACE >> CTA */}
         <button
           type="button"
+          disabled={startBlocked}
           onClick={onStartRace}
-          className="h-11 sm:h-12 px-7 sm:px-10 -skew-x-12 bg-[#FFD014] hover:bg-[#ffe04d] text-[#0B1220] font-display italic font-black text-base sm:text-lg tracking-wide shadow-[0_0_24px_rgba(255,208,20,0.45)] transition-all active:scale-95"
+          className={`h-11 sm:h-12 px-5 sm:px-8 -skew-x-12 font-display italic font-black text-sm sm:text-base tracking-wide transition-all ${
+            startBlocked
+              ? 'bg-[#2A141A] border border-[#E5252B]/65 text-red-200 cursor-not-allowed'
+              : 'bg-[#FFD014] hover:bg-[#ffe04d] text-[#0B1220] shadow-[0_0_24px_rgba(255,208,20,0.45)] active:scale-95'
+          }`}
         >
           <span className="skew-x-12 flex items-center gap-1.5 whitespace-nowrap">
-            {isUnlocked ? 'START RACE »' : 'RACE WITH OWNED »'}
+            {startBlocked ? (
+              <>
+                <Lock className="w-4 h-4 text-[#FFD014]" />
+                {`NEED ${championshipCoinsNeeded.toLocaleString()} COINS (1,500 FEE)`}
+              </>
+            ) : isChampionship ? (
+              `ENTER CUP (${CHAMPIONSHIP_ENTRY_FEE.toLocaleString()}) »`
+            ) : isUnlocked ? (
+              'START RACE »'
+            ) : (
+              'RACE WITH OWNED »'
+            )}
           </span>
         </button>
       </div>

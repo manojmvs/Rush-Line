@@ -42,14 +42,19 @@ import {
   type MultiplayerTransport,
 } from './services/multiplayer.ts';
 import {
+  CHAMPIONSHIP_ENTRY_FEE,
+  CHAMPIONSHIP_PRIZE_COINS,
   CHASSIS_SPECS,
   DEFAULT_VEHICLE_CONFIG,
   TRACK_ORDER,
   TRACK_SPECS,
   detectPlatform,
+  getChampionshipPointsForPosition,
   getDefaultPerformanceMode,
   getRacePrizeCoins,
   type CameraMode,
+  type ChampionshipProgress,
+  type ChampionshipStandingRow,
   type ChassisId,
   type ClimateMode,
   type GameMode,
@@ -287,6 +292,7 @@ export default function App() {
   const [bestTimes, setBestTimes] = useState<Partial<Record<TrackId, number>>>(loadBestTimes);
   const [isNewBest, setIsNewBest] = useState(false);
   const [showPostRaceLeaderboard, setShowPostRaceLeaderboard] = useState(false);
+  const [championship, setChampionship] = useState<ChampionshipProgress | null>(null);
 
   // Multiplayer WebSocket / WebRTC P2P state & Live OTA App Version sync
   const mpClientRef = useRef<MultiplayerClient | null>(null);
@@ -735,13 +741,39 @@ export default function App() {
         setActiveScreen('multiplayer');
         return;
       }
+      if (targetMode === 'championship' && coins < CHAMPIONSHIP_ENTRY_FEE) {
+        return;
+      }
       setPendingRaceMode(targetMode);
     },
-    [selectedMode]
+    [selectedMode, coins]
   );
 
   const launchLocalRace = useCallback(
     (modeToRun: GameMode, chosenTransmission: TransmissionMode) => {
+      if (modeToRun === 'championship') {
+        if (coins < CHAMPIONSHIP_ENTRY_FEE) {
+          setPendingRaceMode(null);
+          return;
+        }
+        setCoins((prev) => Math.max(0, prev - CHAMPIONSHIP_ENTRY_FEE));
+        const roundOneTrack = TRACK_ORDER[0];
+        setSelectedTrack(roundOneTrack);
+        setChampionship({
+          active: true,
+          roundIndex: 0,
+          totalRounds: TRACK_ORDER.length,
+          entryFeePaid: CHAMPIONSHIP_ENTRY_FEE,
+          standings: [],
+          roundResults: [],
+          completed: false,
+          finalRank: 1,
+          wonChampionship: false,
+        });
+      } else {
+        setChampionship(null);
+      }
+
       if (steeringMode === 'gyro') {
         void requestGyroPermission();
       }
@@ -772,7 +804,7 @@ export default function App() {
       setInRace(true);
       setRaceKey((k) => k + 1);
     },
-    [selectedLaps, steeringMode, climateMode]
+    [selectedLaps, steeringMode, climateMode, coins]
   );
 
   const handleRestartRace = useCallback(() => {
@@ -781,6 +813,18 @@ export default function App() {
       setInRace(false);
       setShowRaceObjective(false);
       setActiveScreen('multiplayer');
+      return;
+    }
+    if (selectedMode === 'championship' && championship?.completed) {
+      if (coins < CHAMPIONSHIP_ENTRY_FEE) {
+        setInRace(false);
+        setPaused(false);
+        setShowRaceObjective(false);
+        setChampionship(null);
+        setActiveScreen('select');
+        return;
+      }
+      launchLocalRace('championship', transmissionMode);
       return;
     }
     const effectiveLaps = selectedMode === 'last-man-standing' ? 14 : selectedLaps;
@@ -803,7 +847,7 @@ export default function App() {
       climateMode,
     });
     setRaceKey((k) => k + 1);
-  }, [selectedMode, room, transmissionMode, selectedLaps, climateMode]);
+  }, [selectedMode, room, transmissionMode, selectedLaps, climateMode, championship, coins, launchLocalRace]);
 
   const handleNextLevel = useCallback(() => {
     if (selectedMode === 'multiplayer' && room) {
@@ -811,6 +855,47 @@ export default function App() {
       setInRace(false);
       setShowRaceObjective(false);
       setActiveScreen('multiplayer');
+      return;
+    }
+    if (selectedMode === 'championship' && championship) {
+      if (championship.completed || championship.roundIndex + 1 >= championship.totalRounds) {
+        setInRace(false);
+        setPaused(false);
+        setShowRaceObjective(false);
+        setChampionship(null);
+        setActiveScreen('select');
+        return;
+      }
+      const nextRoundIndex = championship.roundIndex + 1;
+      const nextTrack = TRACK_ORDER[nextRoundIndex];
+      setChampionship((prev) =>
+        prev
+          ? {
+              ...prev,
+              roundIndex: nextRoundIndex,
+            }
+          : prev
+      );
+      setSelectedTrack(nextTrack);
+      if (nextTrack === 'city-track') setTimeOfDay('morning');
+      setPaused(false);
+      setShowRaceObjective(true);
+      setSubmittedRank(null);
+      setLastEarnedCoins(0);
+      setIsNewBest(false);
+      setShowPostRaceLeaderboard(false);
+      setTelemetry({
+        ...INITIAL_TELEMETRY,
+        transmission: transmissionMode,
+        totalLaps: selectedLaps,
+        totalRacers: 6,
+        aliveRacers: 6,
+        eliminatedCount: 0,
+        playerEliminated: false,
+        lastEliminated: null,
+        climateMode,
+      });
+      setRaceKey((k) => k + 1);
       return;
     }
     const curIdx = TRACK_ORDER.indexOf(selectedTrack);
@@ -837,7 +922,7 @@ export default function App() {
       climateMode,
     });
     setRaceKey((k) => k + 1);
-  }, [selectedMode, room, selectedTrack, transmissionMode, selectedLaps, climateMode]);
+  }, [selectedMode, room, selectedTrack, transmissionMode, selectedLaps, climateMode, championship]);
 
   const handleExitToMenu = useCallback(
     (destination: MenuScreen = 'intro') => {
@@ -846,6 +931,7 @@ export default function App() {
       setShowRaceObjective(false);
       setIsNewBest(false);
       setShowPostRaceLeaderboard(false);
+      setChampionship(null);
       if (selectedMode === 'multiplayer' && room) {
         mpClientRef.current?.leaveRoom();
         setRoom(null);
@@ -866,6 +952,7 @@ export default function App() {
       bestLapMs: number;
       totalTimeMs: number;
       topSpeedKmh: number;
+      standings?: RaceTelemetry['standings'];
     }) => {
       const finishedTrackId = room?.trackId ?? selectedTrack;
       const prevBest = bestTimes[finishedTrackId];
@@ -878,10 +965,76 @@ export default function App() {
         setBestTimes((prev) => ({ ...prev, [finishedTrackId]: result.totalTimeMs }));
       }
 
-      const prizeCoins = getRacePrizeCoins(result.position, selectedMode);
-      setLastEarnedCoins(prizeCoins);
-      if (prizeCoins > 0) {
-        setCoins((prev) => prev + prizeCoins);
+      if (selectedMode === 'championship' && championship) {
+        const roundPts = getChampionshipPointsForPosition(result.position);
+        const byKey = new Map<string, ChampionshipStandingRow>();
+        for (const existing of championship.standings) {
+          byKey.set(existing.id, { ...existing });
+        }
+
+        const raceStandings =
+          result.standings && result.standings.length > 0
+            ? result.standings
+            : [
+                {
+                  id: 'player',
+                  name: driverName.trim() || 'RACER_01',
+                  position: result.position,
+                  isPlayer: true,
+                },
+              ];
+
+        for (const row of raceStandings) {
+          const key = row.isPlayer ? 'player' : `ai-${row.name}`;
+          const pts = getChampionshipPointsForPosition(row.position);
+          const prevRow = byKey.get(key);
+          byKey.set(key, {
+            id: key,
+            name: row.isPlayer ? driverName.trim() || 'RACER_01' : row.name,
+            points: (prevRow?.points ?? 0) + pts,
+            wins: (prevRow?.wins ?? 0) + (row.position === 1 ? 1 : 0),
+            isPlayer: row.isPlayer,
+          });
+        }
+
+        const sortedStandings = Array.from(byKey.values()).sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          return a.isPlayer ? -1 : b.isPlayer ? 1 : a.name.localeCompare(b.name);
+        });
+
+        const playerRankIdx = sortedStandings.findIndex((s) => s.isPlayer);
+        const finalRank = playerRankIdx >= 0 ? playerRankIdx + 1 : result.position;
+        const isFinalRound = championship.roundIndex >= championship.totalRounds - 1;
+        const wonChampionship = isFinalRound && finalRank === 1;
+
+        setChampionship({
+          ...championship,
+          standings: sortedStandings,
+          roundResults: [
+            ...championship.roundResults,
+            {
+              trackId: finishedTrackId,
+              position: result.position,
+              pointsEarned: roundPts,
+            },
+          ],
+          completed: isFinalRound,
+          finalRank,
+          wonChampionship,
+        });
+
+        const champPrize = wonChampionship ? CHAMPIONSHIP_PRIZE_COINS : 0;
+        setLastEarnedCoins(champPrize);
+        if (champPrize > 0) {
+          setCoins((prev) => prev + champPrize);
+        }
+      } else {
+        const prizeCoins = getRacePrizeCoins(result.position, selectedMode);
+        setLastEarnedCoins(prizeCoins);
+        if (prizeCoins > 0) {
+          setCoins((prev) => prev + prizeCoins);
+        }
       }
 
       if (result.completedAllLaps || result.position <= 3 || selectedMode === 'time-trial') {
@@ -901,7 +1054,7 @@ export default function App() {
         }
       }
     },
-    [driverName, platform, room, selectedTrack, selectedMode, vehicle.chassisId, bestTimes]
+    [driverName, platform, room, selectedTrack, selectedMode, vehicle.chassisId, bestTimes, championship]
   );
 
   const activeTrackId = selectedMode === 'multiplayer' && room ? room.trackId : selectedTrack;
@@ -1030,7 +1183,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setActiveScreen('select')}
-                      title="Win races to earn 500 / 300 / 100 Coins"
+                      title="Race Win: 400 · Last Man Standing: 1,000 · Championship: 3,000 Coins"
                       className="w-5 h-5 lg:w-7 lg:h-7 bg-[#FFD014] hover:bg-[#ffe04d] text-[#0B1220] flex items-center justify-center font-black text-xs lg:text-sm transition-colors"
                     >
                       <span className="skew-x-14 leading-none">+</span>
@@ -1462,7 +1615,11 @@ export default function App() {
                       <CheckeredAccent color="#FFD014" className="hidden sm:block w-10 h-4 shrink-0" />
                     </div>
                     <div className="text-[11px] sm:text-xs font-display italic font-bold text-slate-300 mt-0.5 flex items-center gap-2 truncate">
-                      <span className="text-[#FFD014]">{TRACK_SPECS[selectedTrack].name}</span>
+                      <span className="text-[#FFD014]">
+                        {pendingRaceMode === 'championship'
+                          ? '3-Track Championship (Off-Road → City → Hill)'
+                          : TRACK_SPECS[selectedTrack].name}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span>{timeOfDay === 'morning' ? 'Morning' : timeOfDay === 'evening' ? 'Evening' : 'Night'}</span>
                       <span aria-hidden="true">·</span>
@@ -1480,7 +1637,9 @@ export default function App() {
                       <span aria-hidden="true">·</span>
                       <span>
                         {pendingRaceMode === 'last-man-standing'
-                          ? 'Last Man Standing (15 Cars · 14 Laps)'
+                          ? 'Last Man Standing (15 Cars · 14 Laps · 1,000 Prize)'
+                          : pendingRaceMode === 'championship'
+                          ? `Entry: ${CHAMPIONSHIP_ENTRY_FEE.toLocaleString()} · Prize: ${CHAMPIONSHIP_PRIZE_COINS.toLocaleString()} Coins`
                           : `${selectedLaps} Laps`}
                       </span>
                     </div>
@@ -1695,6 +1854,7 @@ export default function App() {
           <RaceHud
             trackId={activeTrackId}
             mode={selectedMode}
+            championship={championship}
             climateMode={climateMode}
             telemetry={telemetry}
             paused={paused}

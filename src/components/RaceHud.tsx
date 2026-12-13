@@ -32,10 +32,15 @@ import {
 import { getTrackSamples } from '../game/tracks.ts';
 import { useGyroSteering } from '../hooks/useGyroSteering.ts';
 import {
+  CHAMPIONSHIP_ENTRY_FEE,
+  CHAMPIONSHIP_PRIZE_COINS,
+  LAST_MAN_STANDING_PRIZE_COINS,
+  RACE_PRIZE_COINS,
   TRACK_SPECS,
   formatLapTime,
   type ActiveWeather,
   type CameraMode,
+  type ChampionshipProgress,
   type ClimateMode,
   type GameMode,
   type PerformanceMode,
@@ -52,6 +57,7 @@ type HoldControlKey = 'left' | 'right' | 'gas' | 'brake' | 'reverse' | 'nitro';
 interface RaceHudProps {
   trackId: TrackId;
   mode: GameMode;
+  championship?: ChampionshipProgress | null;
   climateMode: ClimateMode;
   telemetry: RaceTelemetry;
   paused: boolean;
@@ -118,6 +124,7 @@ const EMPTY_PRESSED: Record<HoldControlKey, boolean> = {
 export function RaceHud({
   trackId,
   mode,
+  championship,
   climateMode,
   telemetry,
   paused,
@@ -525,6 +532,17 @@ export function RaceHud({
   const activeArcLen = Math.max(6, Math.round(rpmRatio * arcTotalLen));
 
   const isLastManStanding = mode === 'last-man-standing';
+  const isChampionship = mode === 'championship';
+  const champRoundNum = (championship?.roundIndex ?? 0) + 1;
+  const champTotalRounds = championship?.totalRounds ?? 3;
+  const champHasNextRound = Boolean(isChampionship && championship && !championship.completed);
+  const champFinished = Boolean(isChampionship && championship?.completed);
+  const champPlayerStanding = championship?.standings.find((s) => s.isPlayer);
+  const champLatestRound =
+    championship && championship.roundResults.length > 0
+      ? championship.roundResults[championship.roundResults.length - 1]
+      : null;
+
   const aliveRacers = telemetry.aliveRacers ?? telemetry.totalRacers;
   const activeWeather: ActiveWeather = telemetry.activeWeather ?? 'clear';
   const inDangerZone =
@@ -533,12 +551,17 @@ export function RaceHud({
   // Win / Loss rule:
   // - Time Trial: always complete
   // - Last Man Standing: ONLY 1st place final survivor wins! Any elimination = Lose Screen
+  // - Championship: Rounds 1-2 advance to next round; Round 3 1st overall = Championship Winner (+3,000 Coins)!
   // - Quick Race / Multiplayer: 1st, 2nd, or 3rd place = WIN; 4th+ = LOSE SCREEN
   const isWinner =
     mode === 'time-trial'
       ? true
       : isLastManStanding
       ? !telemetry.playerEliminated && telemetry.position === 1
+      : isChampionship
+      ? champFinished
+        ? Boolean(championship?.wonChampionship)
+        : true
       : telemetry.position <= 3;
   const earnedStars =
     mode === 'time-trial'
@@ -546,6 +569,14 @@ export function RaceHud({
       : isLastManStanding
       ? isWinner
         ? 3
+        : 0
+      : isChampionship && champFinished
+      ? championship?.wonChampionship
+        ? 3
+        : championship?.finalRank === 2
+        ? 2
+        : championship?.finalRank === 3
+        ? 1
         : 0
       : telemetry.position === 1
       ? 3
@@ -605,6 +636,8 @@ export function RaceHud({
       ? `SET THE FASTEST ${totalLaps}-LAP TRACK RECORD`
       : isLastManStanding
       ? 'SURVIVE 15 CARS — LAST MAN STANDING'
+      : isChampionship
+      ? `CHAMPIONSHIP ROUND ${champRoundNum} OF ${champTotalRounds}`
       : mode === 'multiplayer'
       ? `FINISH TOP 3 OVER ${totalLaps} ${lapLabel.toUpperCase()}`
       : `FINISH TOP 3 — BEAT ${rivalCount} RIVALS`;
@@ -614,7 +647,9 @@ export function RaceHud({
       ? `Complete ${totalLaps} clean ${lapLabel.toLowerCase()} in the shortest total time to set a new personal best.`
       : isLastManStanding
       ? '15 cars battle across 14 elimination laps. At the end of every lap, the car in last place is eliminated until only 1 final survivor remains!'
-      : `Finish 1st, 2nd, or 3rd to win! If you are in 2nd or 3rd when the leader finishes, keep driving to cross the finish line — 4th or lower loses!`;
+      : isChampionship
+      ? `Score maximum Championship points (10-6-4-3-2-1) across all 3 tracks: Off-Road, City, and Hill. Finish 1st overall to win ${CHAMPIONSHIP_PRIZE_COINS.toLocaleString()} Coins!`
+      : `Finish 1st, 2nd, or 3rd to win! 1st place earns ${RACE_PRIZE_COINS[1]} Coins — 4th or lower loses!`;
 
   return (
     <div
@@ -627,6 +662,15 @@ export function RaceHud({
         {/* TOP-LEFT: Skewed Pos / Lap Badges + Compact Live Race Leaderboard */}
         <div className="flex flex-col items-start gap-1.5">
           <div className="flex flex-col gap-1">
+            {isChampionship && (
+              <div className="-skew-x-14 bg-[#FFD014] border border-[#FFF3A1] px-3 py-0.5 flex items-center gap-2 min-w-[116px] sm:min-w-[132px] shadow">
+                <Trophy className="w-3.5 h-3.5 text-[#0B1220] skew-x-14 shrink-0" />
+                <span className="skew-x-14 font-display italic font-black text-[11px] sm:text-xs text-[#0B1220] whitespace-nowrap">
+                  CUP R{champRoundNum}/{champTotalRounds}
+                  {champPlayerStanding ? ` · ${champPlayerStanding.points} PTS` : ''}
+                </span>
+              </div>
+            )}
             {mode !== 'time-trial' && (
               <div
                 className={`-skew-x-14 border px-3.5 py-1 flex items-baseline gap-3 min-w-[116px] sm:min-w-[132px] ${
@@ -992,6 +1036,8 @@ export function RaceHud({
                 <span className="block skew-x-12">
                   {isLastManStanding
                     ? `15 CARS · ${totalLaps} LAPS · KNOCKOUT`
+                    : isChampionship
+                    ? `ROUND ${champRoundNum}/${champTotalRounds} · ${totalLaps} ${lapLabel.toUpperCase()}`
                     : `${totalLaps} ${lapLabel.toUpperCase()} · ${
                         mode === 'time-trial'
                           ? 'TIME TRIAL'
@@ -1049,6 +1095,8 @@ export function RaceHud({
                         ? 'REWARD TARGET'
                         : isLastManStanding
                         ? 'SURVIVOR REWARDS'
+                        : isChampionship
+                        ? 'CHAMPIONSHIP PRIZE'
                         : 'PODIUM REWARDS'}
                     </span>
                   </div>
@@ -1056,8 +1104,10 @@ export function RaceHud({
                     {mode === 'time-trial'
                       ? 'Beat your best time to post a top rank on the Global Leaderboard.'
                       : isLastManStanding
-                      ? 'Last Car Standing (1st): 1,000 Coins · 2nd: 500 · 3rd: 250 Coins'
-                      : '1st: 500 · 2nd: 300 · 3rd: 150 Coins (Top 3 win the level)'}
+                      ? `Last Car Standing (1st): ${LAST_MAN_STANDING_PRIZE_COINS.toLocaleString()} Coins · 2nd: 500 · 3rd: 250 Coins`
+                      : isChampionship
+                      ? `Entry Fee Paid: ${CHAMPIONSHIP_ENTRY_FEE.toLocaleString()} · Championship Winner (1st Overall): ${CHAMPIONSHIP_PRIZE_COINS.toLocaleString()} Coins!`
+                      : `1st: ${RACE_PRIZE_COINS[1]} · 2nd: ${RACE_PRIZE_COINS[2]} · 3rd: ${RACE_PRIZE_COINS[3]} Coins (Top 3 win the race)`}
                   </p>
                 </div>
               </div>
@@ -1997,15 +2047,27 @@ export function RaceHud({
                   </div>
                 )}
 
-                {/* Bold Skewed Main Ribbon: Yellow LEVEL COMPLETE / LAST MAN STANDING vs Crimson YOU LOST / ELIMINATED */}
+                {/* Bold Skewed Main Ribbon */}
                 {isWinner ? (
                   <div className="relative z-20 -skew-x-14 bg-gradient-to-b from-[#FFE142] to-[#F5B800] border-2 border-[#FFF3A1] px-5 lg:px-10 py-0.5 lg:py-2 rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.6)]">
                     <div className="skew-x-14 text-center font-display italic font-black text-[#0B1220] leading-[0.95] tracking-tight">
                       <div className="text-sm lg:text-3xl">
-                        {isLastManStanding ? 'LAST MAN' : 'LEVEL'}
+                        {isChampionship
+                          ? champFinished
+                            ? 'CHAMPIONSHIP'
+                            : `ROUND ${champRoundNum}/${champTotalRounds}`
+                          : isLastManStanding
+                          ? 'LAST MAN'
+                          : 'LEVEL'}
                       </div>
                       <div className="text-base lg:text-4xl">
-                        {isLastManStanding ? 'STANDING!' : 'COMPLETE'}
+                        {isChampionship
+                          ? champFinished
+                            ? 'WINNER!'
+                            : 'COMPLETE'
+                          : isLastManStanding
+                          ? 'STANDING!'
+                          : 'COMPLETE'}
                       </div>
                     </div>
                   </div>
@@ -2013,17 +2075,25 @@ export function RaceHud({
                   <div className="relative z-20 -skew-x-14 bg-gradient-to-b from-[#F43F5E] to-[#B91C1C] border-2 border-[#FDA4AF] px-6 lg:px-12 py-0.5 lg:py-2 rounded-md shadow-[0_8px_28px_rgba(185,28,28,0.65)]">
                     <div className="skew-x-14 text-center font-display italic font-black text-white leading-[0.95] tracking-tight">
                       <div className="text-xs lg:text-2xl text-red-100">
-                        {isLastManStanding ? 'KNOCKED OUT' : 'RACE FAILED'}
+                        {isChampionship
+                          ? 'CHAMPIONSHIP'
+                          : isLastManStanding
+                          ? 'KNOCKED OUT'
+                          : 'RACE FAILED'}
                       </div>
                       <div className="text-base lg:text-4xl">
-                        {isLastManStanding ? 'ELIMINATED' : 'YOU LOST'}
+                        {isChampionship
+                          ? `FINISHED ${formatOrdinal(championship?.finalRank ?? telemetry.position)}`
+                          : isLastManStanding
+                          ? 'ELIMINATED'
+                          : 'YOU LOST'}
                       </div>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Sub-badge: Podium Victory Status vs Loss / Elimination Reason */}
+              {/* Sub-badge: Podium Victory Status vs Loss / Elimination / Championship Standings */}
               <div
                 className={`mt-1 lg:mt-2 -skew-x-12 px-3 py-0.5 text-[10px] lg:text-xs font-display italic font-black tracking-wide border ${
                   isWinner
@@ -2034,6 +2104,12 @@ export function RaceHud({
                 <span className="block skew-x-12">
                   {mode === 'time-trial'
                     ? 'TIME TRIAL COMPLETED'
+                    : isChampionship && championship
+                    ? champFinished
+                      ? championship.wonChampionship
+                        ? `1ST OVERALL (${champPlayerStanding?.points ?? 0} PTS) — +${CHAMPIONSHIP_PRIZE_COINS.toLocaleString()} COINS!`
+                        : `RANK ${formatOrdinal(championship.finalRank)} OVERALL (${champPlayerStanding?.points ?? 0} PTS) — 1ST REQUIRED FOR PRIZE`
+                      : `ROUND ${formatOrdinal(telemetry.position)} (+${champLatestRound?.pointsEarned ?? 0} PTS) · CUP RANK ${formatOrdinal(championship.finalRank)} (${champPlayerStanding?.points ?? 0} PTS)`
                     : isLastManStanding
                     ? isWinner
                       ? `1ST OF ${telemetry.totalRacers} — FINAL SURVIVOR!`
@@ -2141,25 +2217,33 @@ export function RaceHud({
                     </div>
                   </div>
 
-                  {/* Row 4: Reward Coins (+ Drift Bonus) */}
+                  {/* Row 4: Reward Coins (+ Drift Bonus) or Championship Points Summary */}
                   <div className="flex items-center justify-between py-0.5 lg:py-1.5 text-xs lg:text-lg">
                     <div className="flex items-center gap-2 lg:gap-3 text-slate-200 font-display italic font-bold">
                       <Coins className="w-3.5 h-3.5 lg:w-5 lg:h-5 text-[#FFD014] shrink-0" />
-                      <span>Reward</span>
+                      <span>{champHasNextRound ? 'Cup Points' : 'Reward'}</span>
                     </div>
                     <div className="flex items-center gap-1.5 lg:gap-2">
-                      <Coins
-                        className={`w-3.5 h-3.5 lg:w-5 lg:h-5 ${
-                          earnedCoins > 0 ? 'text-[#FFD014]' : 'text-slate-500'
-                        }`}
-                      />
-                      <span
-                        className={`font-display italic font-black font-mono-tabular ${
-                          earnedCoins > 0 ? 'text-[#FFD014]' : 'text-slate-400'
-                        }`}
-                      >
-                        {earnedCoins.toLocaleString()}
-                      </span>
+                      {champHasNextRound ? (
+                        <span className="font-display italic font-black font-mono-tabular text-[#FFD014]">
+                          {champPlayerStanding?.points ?? 0} PTS (#{championship?.finalRank ?? 1})
+                        </span>
+                      ) : (
+                        <>
+                          <Coins
+                            className={`w-3.5 h-3.5 lg:w-5 lg:h-5 ${
+                              earnedCoins > 0 ? 'text-[#FFD014]' : 'text-slate-500'
+                            }`}
+                          />
+                          <span
+                            className={`font-display italic font-black font-mono-tabular ${
+                              earnedCoins > 0 ? 'text-[#FFD014]' : 'text-slate-400'
+                            }`}
+                          >
+                            {earnedCoins > 0 ? `+${earnedCoins.toLocaleString()}` : '0'}
+                          </span>
+                        </>
+                      )}
                       {telemetry.driftPoints > 0 && (
                         <span className="text-[9px] lg:text-xs font-mono-tabular text-slate-300 font-semibold">
                           · {telemetry.driftPoints.toLocaleString()} Drift
@@ -2167,6 +2251,32 @@ export function RaceHud({
                       )}
                     </div>
                   </div>
+
+                  {/* Championship Top-3 Standings Strip */}
+                  {isChampionship && championship && championship.standings.length > 0 && (
+                    <div className="py-1 lg:py-1.5">
+                      <div className="text-[9px] lg:text-[10px] font-display italic font-bold text-[#FFD014] mb-1">
+                        CHAMPIONSHIP STANDINGS (PRIZE: {CHAMPIONSHIP_PRIZE_COINS.toLocaleString()} COINS)
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 text-[10px] lg:text-xs font-display italic">
+                        {championship.standings.slice(0, 3).map((row, idx) => (
+                          <div
+                            key={row.id}
+                            className={`px-1.5 py-0.5 rounded flex items-center justify-between gap-1 ${
+                              row.isPlayer
+                                ? 'bg-[#FFD014]/20 border border-[#FFD014]/60 text-[#FFD014] font-black'
+                                : 'bg-white/5 text-slate-200 font-semibold'
+                            }`}
+                          >
+                            <span className="truncate">
+                              {idx + 1}. {row.name}
+                            </span>
+                            <span className="font-mono-tabular shrink-0">{row.points}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 {/* Accent underline inside card bottom */}
                 <div
@@ -2186,22 +2296,30 @@ export function RaceHud({
             </div>
           </div>
 
-          {/* BOTTOM ACTION BAR: Replay (primary CTA on loss!), Main Menu, Next Level (primary CTA on win!) */}
+          {/* BOTTOM ACTION BAR: Replay / New Cup, Main Menu, Next Round / Next Level */}
           <div className="relative z-20 flex items-center justify-center gap-3 lg:gap-6 pt-1.5 lg:pt-3 shrink-0">
-            <button
-              type="button"
-              onClick={onRestartRace}
-              className={`-skew-x-12 h-9 lg:h-14 px-5 lg:px-10 rounded-lg border-2 shadow-xl flex items-center justify-center gap-2 transition-transform active:scale-95 ${
-                isWinner
-                  ? 'bg-[#121D31]/94 hover:bg-[#1D2D4A] border-slate-400/50 text-white'
-                  : 'bg-gradient-to-b from-[#FFE142] to-[#F5B800] hover:from-[#ffea70] hover:to-[#ffd014] border-[#FFF5B8] text-[#0B1220] shadow-[0_6px_26px_rgba(255,208,20,0.5)]'
-              }`}
-            >
-              <RotateCcw className="w-3.5 h-3.5 lg:w-5 lg:h-5 skew-x-12" />
-              <span className="skew-x-12 font-display italic font-black text-xs lg:text-xl tracking-wide whitespace-nowrap">
-                {isWinner ? 'REPLAY' : 'TRY AGAIN'}
-              </span>
-            </button>
+            {!champHasNextRound && (
+              <button
+                type="button"
+                onClick={onRestartRace}
+                className={`-skew-x-12 h-9 lg:h-14 px-5 lg:px-10 rounded-lg border-2 shadow-xl flex items-center justify-center gap-2 transition-transform active:scale-95 ${
+                  isWinner
+                    ? 'bg-[#121D31]/94 hover:bg-[#1D2D4A] border-slate-400/50 text-white'
+                    : 'bg-gradient-to-b from-[#FFE142] to-[#F5B800] hover:from-[#ffea70] hover:to-[#ffd014] border-[#FFF5B8] text-[#0B1220] shadow-[0_6px_26px_rgba(255,208,20,0.5)]'
+                }`}
+              >
+                <RotateCcw className="w-3.5 h-3.5 lg:w-5 lg:h-5 skew-x-12" />
+                <span className="skew-x-12 font-display italic font-black text-xs lg:text-xl tracking-wide whitespace-nowrap">
+                  {champFinished
+                    ? totalCoins >= CHAMPIONSHIP_ENTRY_FEE
+                      ? `NEW CUP (${CHAMPIONSHIP_ENTRY_FEE.toLocaleString()})`
+                      : 'SELECT RACE'
+                    : isWinner
+                    ? 'REPLAY'
+                    : 'TRY AGAIN'}
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -2214,14 +2332,16 @@ export function RaceHud({
               </span>
             </button>
 
-            {isWinner && (
+            {(champHasNextRound || (!isChampionship && isWinner)) && (
               <button
                 type="button"
                 onClick={onNextLevel}
                 className="-skew-x-12 h-9 lg:h-14 px-6 lg:px-12 rounded-lg bg-gradient-to-b from-[#FFE142] to-[#F5B800] hover:from-[#ffea70] hover:to-[#ffd014] border-2 border-[#FFF5B8] text-[#0B1220] shadow-[0_6px_26px_rgba(255,208,20,0.5)] flex items-center justify-center gap-1.5 transition-transform active:scale-95"
               >
                 <span className="skew-x-12 font-display italic font-black text-xs lg:text-xl tracking-wide whitespace-nowrap">
-                  NEXT LEVEL »
+                  {champHasNextRound
+                    ? `NEXT ROUND (${champRoundNum + 1}/${champTotalRounds}) »`
+                    : 'NEXT LEVEL »'}
                 </span>
               </button>
             )}
