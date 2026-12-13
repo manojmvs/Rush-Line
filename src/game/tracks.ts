@@ -671,47 +671,50 @@ const TRACK_CONTROL_POINTS: Record<TrackId, Array<[number, number, number]>> = {
     [172, 1.0, 232],   // P31: Final sweeping bend behind pit paddock
     [96, 0, 246],      // P32: Straightening onto flat Start/Finish straight
   ],
-  // 2. Shiradi Hill Circuit: 28-turn closed-loop Western Ghats mountain pass (+685m climb) with river gorge & lush forest switchbacks
+  // 2. Srisailam Dam & Ghat Hill Circuit: two forested Nallamala hills flanking the Krishna river gorge —
+  // outbound descends the East Hill ghat switchbacks in front of the roaring dam & crosses to the West Hill,
+  // climbs the West Hill ridge, and returns directly across the top of Srisailam Dam back to Start/Finish!
   'hill-track': [
-    // Flat Start/Finish Straight on lower southern plateau (heading East +X, matching circuit arrows)
-    [0, 10.0, 232],
-    [88, 10.0, 232],
-    // East Canyon Switchbacks climbing high above the turquoise river valley
-    [156, 12.5, 226],
-    [172, 16.0, 178],
-    [118, 19.5, 146],
-    [136, 23.0, 96],
-    [208, 25.5, 106],
-    [248, 28.0, 66],
-    [192, 30.5, 22],
-    [254, 33.5, -18],
-    [282, 36.5, -74],
-    [216, 39.0, -108],
-    [168, 41.5, -150],
-    [232, 44.0, -196],
-    [248, 46.0, -242], // View Point 3 Summit Bluff overlooking the river gorge
-    // Northern High Mountain Crest & Double-Hairpin Ridge (Peak Elevation)
-    [182, 43.5, -252],
-    [132, 45.0, -284],
-    [84, 41.5, -244],
-    [36, 43.5, -278],
-    [-18, 45.5, -264],
-    [-22, 41.0, -214], // View Point 2 Rocky Overlook Hairpin
-    [-74, 38.5, -192],
-    [-126, 40.5, -222],
-    // Western Forest Switchbacks descending through dense Western Ghats jungle past View Point 1
-    [-166, 36.5, -184],
-    [-122, 32.5, -138],
-    [-186, 29.0, -106],
-    [-224, 25.5, -58],
-    [-156, 22.0, -24],
-    [-102, 19.5, 24],
-    [-168, 17.0, 62],  // View Point 1 Cliffside Gazebo Overlook
-    [-214, 14.5, 108],
-    [-168, 12.5, 152],
-    [-236, 11.0, 192],
-    [-202, 10.0, 232],
-    [-96, 10.0, 232],  // Straight run-up onto Start/Finish grid
+    // Flat Start/Finish Straight on East Nallamala Hill (heading North -Z straight toward Srisailam Dam!)
+    [150, 16.0, 210],
+    [150, 16.0, 140],
+    // Outbound East-Hill Ghat Switchbacks descending IN FRONT OF THE DAM (full frontal view of dam & waterfall!)
+    [172, 14.6, 92],
+    [124, 13.1, 56],
+    [164, 11.7, 10],
+    [108, 10.6, -28],
+    [66, 10.2, -66],   // East approach to scenic downstream gorge bridge directly in front of Srisailam Dam!
+    // Straight Low-Level River Gorge Bridge IN FRONT OF THE DAM (z = -66, y = 10.2, heading West to opposite hill)
+    [22, 10.2, -66],
+    [-22, 10.2, -66],
+    [-66, 10.2, -66],  // West abutment stepping onto the opposite forested Nallamala hill!
+    // West Hill Forested Ghat Climb ascending through lush Nallamala switchbacks to Dam Crest elevation (y = 36)
+    [-106, 11.8, -46],
+    [-142, 14.5, -10],
+    [-168, 17.6, 44],
+    [-136, 20.8, 98],  // Panoramic West-Hill bluff overlooking river canyon & East-Hill switchbacks
+    [-178, 24.2, 142], // Southern West-Hill rainforest hairpin
+    [-236, 27.6, 98],  // Outer West-Hill ridge climb
+    [-246, 30.8, 32],
+    [-228, 33.4, -38],
+    [-212, 35.3, -108],
+    [-172, 36.0, -162], // Curving cleanly onto the elevated West Abutment of Srisailam Dam!
+    // Return Route DIRECTLY ON TOP OF SRISAILAM DAM (z = -175, y = 36.0, reservoir left / spillway plunge right!)
+    [-132, 36.0, -175],
+    [-84, 36.0, -175],
+    [0, 36.0, -175],
+    [84, 36.0, -175],
+    [132, 36.0, -175],
+    // East Dam Abutment Exit -> Upper East-Hill Nallamala Ghat Descent back to Start/Finish
+    [172, 35.4, -158],
+    [224, 32.8, -110],
+    [262, 29.4, -44],
+    [236, 25.8, 24],
+    [268, 22.6, 92],
+    [236, 19.6, 162],
+    [214, 17.2, 226],
+    [182, 16.0, 260],
+    [150, 16.0, 256],  // Straight run-up lining onto the East-Hill Start/Finish straight!
   ],
   // 3. City Track: Fast metropolitan avenues weaving into tight Old-Town small streets, chicanes & 90° drift turns
   'city-track': [
@@ -729,86 +732,6 @@ const TRACK_CONTROL_POINTS: Record<TrackId, Array<[number, number, number]>> = {
     [76, 0, 178],
     [10, 0, 146],
     [-4, 0, 72],
-  ],
-  // 4. Riverside Track: Sweeping scenic riverbank road with rapid S-bends & drift sweepers
-  'riverside-track': [
-    [0, 0, 0],
-    [0, 0.5, -135],
-    [38, 2.2, -232],
-    [134, 3.8, -270],
-    [238, 2.6, -225],
-    [278, 1.0, -132],
-    [230, 0.5, -44],
-    [176, 1.8, 34],
-    [234, 1.5, 130],
-    [178, 0.8, 218],
-    [82, 0.5, 234],
-    [14, 0.2, 168],
-    [-6, 0, 88],
-  ],
-  // 5. Stadium Track: Wide floodlit arena bowl with high-speed sweepers & sharp technical infield chicane
-  'stadium-track': [
-    [0, 0, 0],
-    [0, 0, -116],
-    [34, 0, -184],
-    [120, 0, -198],
-    [202, 0, -152],
-    [210, 0, -70],
-    [140, 0, -24],
-    [200, 0, 48],
-    [176, 0, 138],
-    [98, 0, 170],
-    [24, 0, 134],
-    [-4, 0, 68],
-  ],
-  // 6. Racing Track: High-speed Grand Prix circuit with heavy braking hairpins, S-curves & long main straight
-  'racing-track': [
-    [0, 0, 0],
-    [0, 0, -146],
-    [24, 1.6, -248],
-    [108, 3.8, -288],
-    [212, 2.2, -254],
-    [262, 0.5, -182],
-    [206, 0, -108],
-    [126, 1.6, -72],
-    [192, 2.6, 12],
-    [246, 1.0, 114],
-    [196, 0, 204],
-    [94, 0, 228],
-    [14, 0, 175],
-    [-8, 0, 95],
-  ],
-  // 7. Go-Kart Track: Curve-packed technical karting arena with 12+ flowing hairpins, S-curves & chained drift zones
-  'gokart-track': [
-    // Dead-straight Start/Finish launch zone
-    [0, 0, 0],
-    [0, 0, -76],
-    // T1-T3: Sweeping North-West Drift S-Curve
-    [44, 0, -142],
-    [108, 0, -134],
-    [158, 0, -190],
-    // T4-T5: Wide North Drift Hairpin Bowl
-    [230, 0, -198],
-    [276, 0, -142],
-    [236, 0, -82],
-    // T6-T8: Flowing East Drift Esses (Right -> Left -> Right)
-    [284, 0, -22],
-    [270, 0, 48],
-    [198, 0, 62],
-    // T9-T11: Infield Technical Switchback Hairpin
-    [162, 0, -10],
-    [98, 0, -18],
-    [90, 0, 56],
-    // T12-T14: South-East Wide Drift Carousel & Hairpin
-    [168, 0, 112],
-    [172, 0, 184],
-    [102, 0, 204],
-    // T15-T17: South Drift Chicane & Sweeping Final Turn onto Straight
-    [50, 0, 154],
-    [-18, 0, 174],
-    [-62, 0, 124],
-    [-38, 0, 66],
-    [0, 0, 42],
   ],
 };
 
@@ -962,15 +885,8 @@ function createRoadSurfaceTexture(
     ctx.fillRect(142, 0, 56, 512);
     ctx.fillRect(314, 0, 56, 512);
   } else {
-    // Motorsport tarmac (Racing Track, Stadium, Hill, Riverside & Go-Kart Track)
-    ctx.fillStyle =
-      trackId === 'gokart-track'
-        ? isNight
-          ? '#1e2430'
-          : '#343b47'
-        : isNight
-        ? '#1b202a'
-        : '#2e3440';
+    // Mountain ghat tarmac (Srisailam Hill Dam circuit)
+    ctx.fillStyle = isNight ? '#1b202a' : '#2e3440';
     ctx.fillRect(0, 0, 512, 512);
 
     for (let i = 0; i < 16000; i++) {
@@ -1001,12 +917,7 @@ function createRoadSurfaceTexture(
     ctx.fillRect(14, 0, 12, 512);
     ctx.fillRect(486, 0, 12, 512);
 
-    ctx.fillStyle =
-      trackId === 'gokart-track' || trackId === 'stadium-track'
-        ? 'rgba(250, 204, 21, 0.68)'
-        : isNight
-        ? 'rgba(245, 158, 11, 0.72)'
-        : 'rgba(241, 245, 249, 0.48)';
+    ctx.fillStyle = isNight ? 'rgba(245, 158, 11, 0.72)' : 'rgba(241, 245, 249, 0.48)';
     for (let y = 0; y < 512; y += 64) {
       ctx.fillRect(252, y + 6, 8, 32);
     }
@@ -1659,28 +1570,9 @@ function createGroundTexture(timeOfDay: TimeOfDay, trackId: TrackId, maxAniso: n
       ctx.fillRect(x, y, 3, 4);
     }
   } else {
-    // Vibrant sunlit alpine meadow grass (richer stadium turf for stadium-track)
-    ctx.fillStyle =
-      trackId === 'stadium-track'
-        ? isNight
-          ? '#163822'
-          : isEvening
-          ? '#3b8c32'
-          : '#3ea832'
-        : isNight
-        ? '#1b3522'
-        : isEvening
-        ? '#4c8e2b'
-        : '#58b431';
+    // Vibrant sunlit meadow grass fallback
+    ctx.fillStyle = isNight ? '#1b3522' : isEvening ? '#4c8e2b' : '#58b431';
     ctx.fillRect(0, 0, 512, 512);
-
-    if (trackId === 'stadium-track') {
-      // Mowed stadium turf stripes
-      ctx.fillStyle = isNight ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.08)';
-      for (let y = 0; y < 512; y += 64) {
-        ctx.fillRect(0, y, 512, 32);
-      }
-    }
 
     // Soft dappled meadow grass swatches
     for (let i = 0; i < 480; i++) {
@@ -1806,7 +1698,7 @@ function createShiradiStartArchTexture(maxAniso: number): THREE.CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
 
-  // Deep crimson & charcoal Shiradi Hill Circuit START / FINISH gantry banner with checkered wings
+  // Deep crimson & charcoal Srisailam Dam & Nallamala Ghat START / FINISH gantry banner with checkered wings
   ctx.fillStyle = '#7F1D1D';
   ctx.fillRect(0, 0, 512, 128);
 
@@ -1828,12 +1720,15 @@ function createShiradiStartArchTexture(maxAniso: number): THREE.CanvasTexture {
     }
   }
 
-  // Crisp bold white START / FINISH lettering
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 42px "Chakra Petch", sans-serif';
+  // Crisp bold white SRISAILAM DAM / START-FINISH lettering
+  ctx.fillStyle = '#FACC15';
+  ctx.font = '800 18px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('START / FINISH', 256, 65);
+  ctx.fillText('SRISAILAM DAM GHAT', 256, 42);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 34px "Chakra Petch", sans-serif';
+  ctx.fillText('START / FINISH', 256, 80);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2548,9 +2443,9 @@ export function buildTrackScene(
   const isOffroad = trackId === 'offroad-track';
   const isHill = trackId === 'hill-track';
   const isCity = trackId === 'city-track';
-  const isRiverside = trackId === 'riverside-track';
-  const isStadium = trackId === 'stadium-track';
-  const isGoKart = trackId === 'gokart-track';
+  const isRiverside = false;
+  const isStadium = false;
+  const isGoKart = false;
   const isNight = timeOfDay === 'night';
   const isEvening = timeOfDay === 'evening';
 
@@ -2723,9 +2618,25 @@ export function buildTrackScene(
     coarseSamples.push(samples[i]);
   }
 
-  // Analytic centerline of the deep Eastern Turquoise River Gorge on Shiradi Hill Circuit
+  // Srisailam Dam & Nallamala Two-Hill Gorge constants and analytic river centerline
+  const SRISAILAM_DAM_Z = -175;
+  const SRISAILAM_DAM_Y = 36.0;
+  const SRISAILAM_BRIDGE_Z = -66;
+  const SRISAILAM_BRIDGE_Y = 10.2;
+  const SRISAILAM_RESERVOIR_Y = 30.8;
+  const SRISAILAM_RIVER_Y = 1.8;
+
   const shiradiGorgeCenterX = (z: number): number =>
-    368 - Math.max(0, z - 40) * 0.42 + Math.sin(z * 0.011 + 0.2) * 24;
+    z <= -160 ? 0 : Math.sin((z + 160) * 0.0082) * 18 - Math.max(0, z + 160) * 0.035;
+
+  const isOnSrisailamDamSpan = (x: number, z: number): boolean =>
+    Math.abs(z - SRISAILAM_DAM_Z) < 13 && Math.abs(x) < 115;
+
+  const isOnSrisailamBridgeSpan = (x: number, z: number): boolean =>
+    Math.abs(z - SRISAILAM_BRIDGE_Z) < 11 && Math.abs(x - shiradiGorgeCenterX(z)) < 57;
+
+  const isOnSrisailamSpan = (x: number, z: number): boolean =>
+    isOnSrisailamDamSpan(x, z) || isOnSrisailamBridgeSpan(x, z);
 
   const sampleTerrainHeight = (x: number, z: number): { y: number; distToTrack: number } => {
     let minSq = Infinity;
@@ -2734,6 +2645,8 @@ export function buildTrackScene(
     let weightedYSum = 0;
     for (let i = 0; i < coarseSamples.length; i++) {
       const sp = coarseSamples[i].pos;
+      // Do NOT pull terrain earth up beneath the elevated Srisailam Dam roadway or downstream river bridge!
+      if (isHill && isOnSrisailamSpan(sp.x, sp.z)) continue;
       const dx = x - sp.x;
       const dz = z - sp.z;
       const dSq = dx * dx + dz * dz;
@@ -2753,51 +2666,63 @@ export function buildTrackScene(
       return { y: -0.02, distToTrack: dist };
     }
 
-    // Shiradi Hill Circuit: dramatic forested mountain ridge + central forested peak + deep eastern river gorge + surrounding valleys!
+    // Srisailam Dam & Two-Hill Nallamala Gorge Terrain:
+    // Two steep lush forested hills (East +X & West -X) flanking a deep Krishna River gorge south of the dam,
+    // and an elevated turquoise Srisailam Reservoir lake held behind/north of the concrete gravity dam!
     if (isHill) {
+      const gorgeX = shiradiGorgeCenterX(z);
+      const absGorge = Math.abs(x - gorgeX);
+      const northOfDam = THREE.MathUtils.smoothstep(-z, 174, 188);
+      const southOfDam = 1 - northOfDam;
+
+      // Rolling organic Nallamala mountain folds
+      const mountainNoise =
+        Math.sin(x * 0.013 + 0.5) * Math.cos(z * 0.012 - 0.4) * 8.5 +
+        Math.sin(x * 0.028 - z * 0.024) * 3.8 +
+        Math.cos((x + z) * 0.017) * 2.9;
+
+      // Base elevation on the two opposing Nallamala hills rising steeply away from the central canyon
+      const smoothTrackY = weightSum > 0 ? weightedYSum / weightSum : 22;
+      const hillSlopeRise =
+        THREE.MathUtils.smoothstep(absGorge, 54, 160) * 36 +
+        THREE.MathUtils.smoothstep(absGorge, 185, 420) * 38;
+      const farRimRise = THREE.MathUtils.smoothstep(Math.hypot(x, z + 40), 420, 720) * 52;
+      let naturalY = Math.max(8, smoothTrackY * 0.56) + hillSlopeRise * 0.65 + mountainNoise + farRimRise;
+
+      // 1. Deep Downstream River Gorge (South of Srisailam Dam, z > -174): plunges down to -3.6m below RIVER_Y (1.8m)
+      const inRiverChannelT = (1 - THREE.MathUtils.smoothstep(absGorge, 35, 68)) * southOfDam;
+      // Stepped pebble/boulder shoal shelves along the lower canyon edges (matching reference photo!)
+      const riverBankShelfT =
+        (1 - THREE.MathUtils.smoothstep(absGorge, 50, 82)) * (1 - inRiverChannelT) * southOfDam;
+      naturalY = THREE.MathUtils.lerp(naturalY, 5.2 + Math.sin(z * 0.03) * 1.1, riverBankShelfT * 0.68);
+      naturalY = THREE.MathUtils.lerp(naturalY, -3.6, inRiverChannelT);
+
+      // 2. High Srisailam Reservoir Basin (North of Dam, z < -182): submerged cleanly below RESERVOIR_Y (30.8m)
+      // Broad scenic lake widening into forested Nallamala headlands in the north!
+      const resHalfW = 122 + Math.max(0, -182 - z) * 0.28 + Math.sin(z * 0.009 + 0.4) * 36;
+      const inReservoirT = (1 - THREE.MathUtils.smoothstep(absGorge, resHalfW - 44, resHalfW + 34)) * northOfDam;
+      // Distant wooded headland peninsula jutting into the far northern reservoir (top-left of reference photo!)
+      const farPeninsulaT =
+        THREE.MathUtils.smoothstep(-z, 420, 560) * THREE.MathUtils.smoothstep(-x, 30, 180);
+      const resFloorY = 18.5 + farPeninsulaT * 46;
+      naturalY = THREE.MathUtils.lerp(naturalY, resFloorY, inReservoirT);
+
+      // 3. Carve clean vertical clearance inside the central dam spillway footprint so no earth pokes out of the concrete face
+      const inDamSpillwayZone =
+        (1 - THREE.MathUtils.smoothstep(Math.abs(x), 94, 114)) *
+        THREE.MathUtils.smoothstep(z, -182, -162) *
+        (1 - THREE.MathUtils.smoothstep(z, -142, -118));
+      naturalY = THREE.MathUtils.lerp(naturalY, -3.4, inDamSpillwayZone);
+
+      // Flatten terrain smoothly right underneath grounded hillside road sections
       const roadClearance = 0.88;
-      const flatZone = barrierOffset + 5.8;
+      const flatZone = barrierOffset + 5.6;
       if (dist <= flatZone) {
         return { y: nearestY - roadClearance, distToTrack: dist };
       }
 
-      const blend = THREE.MathUtils.clamp((dist - flatZone) / 48, 0, 1);
+      const blend = THREE.MathUtils.clamp((dist - flatZone) / 36, 0, 1);
       const smoothBlend = blend * blend * (3 - 2 * blend);
-      const smoothTrackY = weightSum > 0 ? weightedYSum / weightSum : nearestY;
-
-      // Rolling organic Ghat mountain undulations
-      const mountainNoise =
-        Math.sin(x * 0.013 + 0.4) * Math.cos(z * 0.012 - 0.5) * 9.5 +
-        Math.sin(x * 0.029 - z * 0.024) * 4.2 +
-        Math.cos((x + z) * 0.018) * 3.1;
-
-      // 1. Central lush forested mountain dome rising inside the circuit loop
-      const cDx = (x - 16) / 145;
-      const cDz = (z + 25) / 155;
-      const centralNorm = Math.sqrt(cDx * cDx + cDz * cDz);
-      const centralPeakWeight = Math.max(0, 1 - centralNorm);
-      const centralDomeBoost = centralPeakWeight * centralPeakWeight * 24;
-
-      // 2. Deep Eastern Turquoise River Gorge (plunges down to -23.5m) + towering forested mountain wall across the river!
-      const gorgeX = shiradiGorgeCenterX(z);
-      const dxGorge = x - gorgeX;
-      const absGorge = Math.abs(dxGorge);
-      const inGorgeT = 1 - THREE.MathUtils.smoothstep(absGorge, 24, 96);
-      const eastWallT = THREE.MathUtils.smoothstep(dxGorge, 34, 155);
-
-      // 3. Outer West / South / North deep forested valleys dropping away below the mountain circuit before rising to distant ridges
-      const rLoop = Math.hypot((x - 12) * 0.92, (z + 18) * 0.96);
-      const outerValleyRing =
-        THREE.MathUtils.smoothstep(rLoop, 245, 340) * (1 - THREE.MathUtils.smoothstep(rLoop, 410, 560));
-      const farRimRise = THREE.MathUtils.smoothstep(rLoop, 430, 680) * 58;
-
-      // Compose base Ghat landscape height
-      let naturalY = smoothTrackY * 0.62 + centralDomeBoost + mountainNoise - outerValleyRing * 32 + farRimRise;
-      // Carve the deep river valley gorge cleanly on the east flank
-      naturalY = THREE.MathUtils.lerp(naturalY, -23.6, inGorgeT);
-      // Rise dramatically on the far-east mountain ridge across the turquoise river
-      naturalY += eastWallT * (64 + Math.sin(z * 0.016) * 14);
-
       const finalY = THREE.MathUtils.lerp(nearestY - roadClearance, naturalY, smoothBlend);
       return { y: finalY, distToTrack: dist };
     }
@@ -3067,16 +2992,19 @@ export function buildTrackScene(
       const indices: number[] = [];
       for (let i = 0; i <= n; i++) {
         const s = samples[i % n];
+        const onSpan = isHill && isOnSrisailamSpan(s.pos.x, s.pos.z);
+        const effMidLat = onSpan ? innerLat : midLat;
+        const effOuterLat = onSpan ? innerLat : outerLat;
         const ix = s.pos.x + s.right.x * innerLat;
         const iz = s.pos.z + s.right.z * innerLat;
-        const mx = s.pos.x + s.right.x * midLat;
-        const mz = s.pos.z + s.right.z * midLat;
-        const ox = s.pos.x + s.right.x * outerLat;
-        const oz = s.pos.z + s.right.z * outerLat;
+        const mx = s.pos.x + s.right.x * effMidLat;
+        const mz = s.pos.z + s.right.z * effMidLat;
+        const ox = s.pos.x + s.right.x * effOuterLat;
+        const oz = s.pos.z + s.right.z * effOuterLat;
         const iy = s.pos.y - 0.02;
         const midGround = sampleMeshGroundY(mx, mz);
-        const my = Math.min(iy - 0.25, Math.max(midGround - 0.2, iy - 1.45));
-        const oy = Math.min(sampleMeshGroundY(ox, oz) - 1.25, s.pos.y - 2.4);
+        const my = onSpan ? iy - 0.65 : Math.min(iy - 0.25, Math.max(midGround - 0.2, iy - 1.45));
+        const oy = onSpan ? iy - 1.35 : Math.min(sampleMeshGroundY(ox, oz) - 1.25, s.pos.y - 2.4);
         const vCoord = (i / n) * length * 0.08;
         if (side < 0) {
           positions.push(ox, oy, oz, mx, my, mz, ix, iy, iz);
@@ -3203,24 +3131,6 @@ export function buildTrackScene(
     'offroad-track': [],
     'hill-track': [],
     'city-track': [],
-    'riverside-track': [
-      { start: 84, len: 40, left: 'WOODS', right: 'RIVER' },
-      { start: 306, len: 40, left: 'APEX', right: 'SWEEP' },
-      { start: 472, len: 36, left: 'FAST', right: 'RIVER' },
-    ],
-    'stadium-track': [
-      { start: 80, len: 36, left: 'INSIDE', right: 'BOWL' },
-      { start: 312, len: 38, left: 'APEX', right: 'DRIFT' },
-    ],
-    'racing-track': [
-      { start: 88, len: 40, left: 'APEX', right: 'FAST' },
-      { start: 298, len: 40, left: 'INNER', right: 'WIDE' },
-      { start: 468, len: 38, left: 'SHORT', right: 'SWEEP' },
-    ],
-    'gokart-track': [
-      { start: 124, len: 30, left: 'TIGHT', right: 'WIDE' },
-      { start: 382, len: 32, left: 'APEX', right: 'DRIFT' },
-    ],
   };
 
   const hazardTex = createHazardStripeTexture(maxAniso);
@@ -4169,6 +4079,7 @@ export function buildTrackScene(
     const hillPostMatrices: THREE.Matrix4[] = [];
     for (let i = 0; i < samples.length; i += hillPostStep) {
       const s = samples[i];
+      if (isOnSrisailamSpan(s.pos.x, s.pos.z)) continue;
       const yaw = Math.atan2(s.tangent.x, s.tangent.z);
       for (const side of [-1, 1] as const) {
         const px = s.pos.x + s.right.x * side * (barrierOffset + 0.12);
@@ -5393,56 +5304,396 @@ export function buildTrackScene(
     );
   }
 
-  // SHIRADI HILL CIRCUIT LANDMARKS:
-  // Deep Eastern Turquoise Mountain River Gorge, Valley Mist Clouds, View Points 1/2/3 Gazebos,
-  // Basalt Cliff Outcrops & Start/Finish Paddock Village!
+  // SRISAILAM DAM & TWO-HILL NALLAMALA GHAT LANDMARKS:
+  // Monumental Srisailam Concrete Gravity Dam (drivable crest), 12 Arched Spillway Bays, Open Roaring Waterfall
+  // & Billowing Mist Cloud, High Turquoise Reservoir Lake, Deep Downstream Krishna River Gorge with Pebble Banks,
+  // Scenic Downstream Gorge Crossing Bridge, Forested Hill Viewpoints & Start/Finish Paddock!
   const shiradiClearZones: Array<{ x: number; z: number; r: number }> = [];
+  const isInsideSrisailamWaterOrDam = (x: number, z: number, gy: number): boolean => {
+    if (!isHill) return false;
+    if (z > SRISAILAM_DAM_Z - 26 && z < SRISAILAM_DAM_Z + 48 && Math.abs(x) < 130) return true;
+    if (z <= SRISAILAM_DAM_Z - 4 && gy < SRISAILAM_RESERVOIR_Y + 1.6) return true;
+    if (z >= SRISAILAM_DAM_Z && Math.abs(x - shiradiGorgeCenterX(z)) < 54) return true;
+    if (Math.abs(z - SRISAILAM_BRIDGE_Z) < 18 && Math.abs(x - shiradiGorgeCenterX(z)) < 64) return true;
+    return false;
+  };
+
   if (isHill) {
-    // 1. Winding Turquoise Mountain River flowing through the deep Eastern Valley Gorge
+    // 1. Procedural Weathered Reinforced-Concrete Texture for Srisailam Gravity Dam & Bridge
+    const damConcCanvas = document.createElement('canvas');
+    damConcCanvas.width = 512;
+    damConcCanvas.height = 512;
+    const dcCtx = damConcCanvas.getContext('2d')!;
+    dcCtx.fillStyle = isNight ? '#494d54' : '#b7b4aa';
+    dcCtx.fillRect(0, 0, 512, 512);
+    // Subtle sun-baked masonry / poured concrete aggregate speckles & horizontal lift lines
+    for (let i = 0; i < 1600; i++) {
+      const gx = Math.random() * 512;
+      const gy = Math.random() * 512;
+      const shade = isNight ? 58 + Math.floor(Math.random() * 28) : 156 + Math.floor(Math.random() * 44);
+      dcCtx.fillStyle = `rgba(${shade}, ${shade - 2}, ${shade - 8}, 0.22)`;
+      dcCtx.fillRect(gx, gy, 2 + Math.random() * 5, 2 + Math.random() * 3);
+    }
+    // Vertical monolith contraction joints & monsoon water staining streaks
+    for (let j = 0; j < 8; j++) {
+      const jx = j * 64;
+      dcCtx.fillStyle = isNight ? 'rgba(20, 24, 30, 0.45)' : 'rgba(72, 70, 64, 0.34)';
+      dcCtx.fillRect(jx, 0, 3, 512);
+      const streakGrad = dcCtx.createLinearGradient(0, 0, 0, 512);
+      streakGrad.addColorStop(0, isNight ? 'rgba(18, 22, 26, 0.34)' : 'rgba(64, 68, 62, 0.26)');
+      streakGrad.addColorStop(0.55, isNight ? 'rgba(24, 30, 36, 0.14)' : 'rgba(84, 88, 78, 0.12)');
+      streakGrad.addColorStop(1, isNight ? 'rgba(12, 20, 26, 0.46)' : 'rgba(42, 56, 52, 0.36)');
+      dcCtx.fillStyle = streakGrad;
+      dcCtx.fillRect(jx + 3, 0, 22, 512);
+    }
+    for (let ly = 0; ly < 512; ly += 32) {
+      dcCtx.fillStyle = isNight ? 'rgba(30, 34, 40, 0.24)' : 'rgba(90, 88, 80, 0.16)';
+      dcCtx.fillRect(0, ly, 512, 2);
+    }
+    const damConcTex = new THREE.CanvasTexture(damConcCanvas);
+    damConcTex.wrapS = THREE.RepeatWrapping;
+    damConcTex.wrapT = THREE.RepeatWrapping;
+    damConcTex.repeat.set(0.036, 0.036);
+    damConcTex.colorSpace = THREE.SRGBColorSpace;
+    damConcTex.anisotropy = effectiveAniso;
+
+    const damBodyMat = new THREE.MeshStandardMaterial({
+      map: damConcTex,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+    const damPierMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x525760 : 0xc5c1b6,
+      roughness: 0.84,
+      metalness: 0.05,
+    });
+    const damParapetMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x626872 : 0xd6d3c8,
+      roughness: 0.8,
+      metalness: 0.06,
+    });
+    const damGateSteelMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x1e293b : 0x334155,
+      roughness: 0.44,
+      metalness: 0.72,
+    });
+    const damHoistYellowMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x855a14 : 0xd99b26,
+      roughness: 0.48,
+      metalness: 0.42,
+    });
+
+    // 2. Monumental Srisailam Concrete Gravity Dam Wall (Trapezoidal Ogee Cross-Section spanning x = -152..+152)
+    const damShape = new THREE.Shape();
+    damShape.moveTo(-12.5, -6.5);                // Upstream bottom toe deeply rooted below reservoir floor
+    damShape.lineTo(-12.5, SRISAILAM_DAM_Y - 0.05); // Vertical upstream wall holding back the high reservoir
+    damShape.lineTo(12.2, SRISAILAM_DAM_Y - 0.05);  // Top roadway shelf flush underneath the asphalt dam road
+    damShape.lineTo(17.5, SRISAILAM_DAM_Y - 7.5);   // Upper spillway crest curve
+    damShape.lineTo(31.5, 4.5);                     // Sloped downstream concrete gravity face
+    damShape.lineTo(38.0, 0.4);                     // Curved ogee stilling-basin toe lip
+    damShape.lineTo(38.0, -6.5);                    // Deep foundation anchored under riverbed
+    damShape.closePath();
+
+    const damSpanWidth = 304;
+    const damWallGeo = new THREE.ExtrudeGeometry(damShape, {
+      depth: damSpanWidth,
+      bevelEnabled: false,
+      curveSegments: 4,
+    });
+    damWallGeo.rotateY(-Math.PI / 2);
+    damWallGeo.translate(damSpanWidth * 0.5, 0, SRISAILAM_DAM_Z);
+    damWallGeo.computeVertexNormals();
+    const damWallMesh = new THREE.Mesh(damWallGeo, damBodyMat);
+    damWallMesh.castShadow = !lowPower;
+    damWallMesh.receiveShadow = true;
+    group.add(damWallMesh);
+
+    // 3. 12 Rhythmic Arched Spillway Gate Bays, 13 Concrete Buttress Piers, Radial Steel Gates & Hoist Houses
+    const damGroup = new THREE.Group();
+    const bayCount = 12;
+    const bayWidth = 13.0;
+    const spillwayStartX = -(bayCount * bayWidth) * 0.5; // -78 to +78
+    const pierGeo = new THREE.BoxGeometry(2.6, 36.5, 16.5);
+    const pierNoseGeo = new THREE.BoxGeometry(2.4, 24.0, 12.0);
+    const closedGateGeo = new THREE.BoxGeometry(10.2, 11.2, 1.4);
+    const openGateGeo = new THREE.BoxGeometry(10.2, 4.2, 1.4);
+    const hoistHouseGeo = new THREE.BoxGeometry(2.7, 3.1, 3.8);
+    const gantryBeamGeo = new THREE.BoxGeometry(bayCount * bayWidth + 4, 0.9, 1.1);
+
+    for (let b = 0; b <= bayCount; b++) {
+      const px = spillwayStartX + b * bayWidth;
+      const pier = new THREE.Mesh(pierGeo, damPierMat);
+      pier.position.set(px, SRISAILAM_DAM_Y - 18.2, SRISAILAM_DAM_Z + 14.5);
+      pier.castShadow = !lowPower;
+      pier.receiveShadow = true;
+      damGroup.add(pier);
+
+      const pierNose = new THREE.Mesh(pierNoseGeo, damPierMat);
+      pierNose.position.set(px, 11.5, SRISAILAM_DAM_Z + 23.5);
+      pierNose.rotation.x = -0.38;
+      damGroup.add(pierNose);
+
+      // Control hoist tower cap perched just outside the south parapet wall
+      const hoist = new THREE.Mesh(hoistHouseGeo, damPierMat);
+      hoist.position.set(px, SRISAILAM_DAM_Y + 1.55, SRISAILAM_DAM_Z + barrierOffset + 2.35);
+      damGroup.add(hoist);
+    }
+
+    // Continuous overhead steel spillway hoist gantry beam linking the 13 piers
+    const gantryBeam = new THREE.Mesh(gantryBeamGeo, damHoistYellowMat);
+    gantryBeam.position.set(0, SRISAILAM_DAM_Y + 3.25, SRISAILAM_DAM_Z + barrierOffset + 2.35);
+    damGroup.add(gantryBeam);
+
+    // 12 Radial Spillway Gates: outer 8 closed dark steel gates, central 4 hoisted open for the roaring waterfall!
+    for (let b = 0; b < bayCount; b++) {
+      const gx = spillwayStartX + (b + 0.5) * bayWidth;
+      const isOpenBay = b >= 4 && b <= 7; // Central 4 bays wide open!
+      const gate = new THREE.Mesh(isOpenBay ? openGateGeo : closedGateGeo, damGateSteelMat);
+      gate.position.set(
+        gx,
+        isOpenBay ? SRISAILAM_DAM_Y - 2.6 : SRISAILAM_DAM_Y - 6.8,
+        SRISAILAM_DAM_Z + 12.8
+      );
+      damGroup.add(gate);
+    }
+
+    // Concrete Dam Crest Parapet Walls + Chamfered Coping + Arch Lampposts flanking the drivable Dam Roadway!
+    const damRoadSpan = 248;
+    const damParapetGeo = new THREE.BoxGeometry(damRoadSpan, 1.32, 0.88);
+    const damCopingGeo = new THREE.BoxGeometry(damRoadSpan, 0.22, 1.06);
+    const damLampPoleGeo = new THREE.CylinderGeometry(0.11, 0.15, 5.4, 6);
+    const damLampHeadGeo = new THREE.BoxGeometry(0.85, 0.24, 0.45);
+    const damLampGlowMat = new THREE.MeshStandardMaterial({
+      color: isNight ? 0xfef08a : 0xf8fafc,
+      emissive: isNight ? 0xfbbf24 : 0xfff7ed,
+      emissiveIntensity: isNight ? 2.2 : 0.25,
+      roughness: 0.3,
+    });
+
+    for (const side of [-1, 1] as const) {
+      const pz = SRISAILAM_DAM_Z + side * (barrierOffset + 0.18);
+      const parapet = new THREE.Mesh(damParapetGeo, damParapetMat);
+      parapet.position.set(0, SRISAILAM_DAM_Y + 0.62, pz);
+      parapet.castShadow = !lowPower;
+      parapet.receiveShadow = true;
+      damGroup.add(parapet);
+
+      const coping = new THREE.Mesh(damCopingGeo, damPierMat);
+      coping.position.set(0, SRISAILAM_DAM_Y + 1.32, pz);
+      damGroup.add(coping);
+
+      for (let lx = -110; lx <= 110; lx += 22) {
+        const pole = new THREE.Mesh(damLampPoleGeo, damGateSteelMat);
+        pole.position.set(lx, SRISAILAM_DAM_Y + 3.9, pz);
+        const head = new THREE.Mesh(damLampHeadGeo, damLampGlowMat);
+        head.position.set(lx, SRISAILAM_DAM_Y + 6.55, pz - side * 0.55);
+        damGroup.add(pole, head);
+      }
+    }
+    group.add(damGroup);
+
+    // 4. Roaring Open Spillway Waterfall Chutes + Churning Foam Plunge Pool + Billowing Mist Spray Cloud!
+    const waterfallCanvas = document.createElement('canvas');
+    waterfallCanvas.width = 256;
+    waterfallCanvas.height = 512;
+    const wfCtx = waterfallCanvas.getContext('2d')!;
+    const wfGrad = wfCtx.createLinearGradient(0, 0, 0, 512);
+    wfGrad.addColorStop(0, isNight ? '#94b8c8' : '#e6f8ff');
+    wfGrad.addColorStop(0.35, isNight ? '#b8d4e0' : '#ffffff');
+    wfGrad.addColorStop(0.75, isNight ? '#c8e0ec' : '#f4fcff');
+    wfGrad.addColorStop(1, isNight ? '#82b4c8' : '#d6f4ff');
+    wfCtx.fillStyle = wfGrad;
+    wfCtx.fillRect(0, 0, 256, 512);
+    // High-energy vertical cascading aerated foam streaks
+    for (let i = 0; i < 320; i++) {
+      const sx = Math.random() * 256;
+      const sy = Math.random() * 512;
+      const sw = 2 + Math.random() * 8;
+      const sh = 24 + Math.random() * 90;
+      wfCtx.fillStyle =
+        i % 3 === 0
+          ? isNight
+            ? 'rgba(210, 232, 245, 0.5)'
+            : 'rgba(255, 255, 255, 0.85)'
+          : isNight
+          ? 'rgba(66, 126, 152, 0.35)'
+          : 'rgba(130, 212, 230, 0.45)';
+      wfCtx.fillRect(sx, sy, sw, sh);
+    }
+    const waterfallTex = new THREE.CanvasTexture(waterfallCanvas);
+    waterfallTex.wrapS = THREE.RepeatWrapping;
+    waterfallTex.wrapT = THREE.RepeatWrapping;
+    waterfallTex.repeat.set(2, 2);
+    waterfallTex.colorSpace = THREE.SRGBColorSpace;
+    waterfallTex.anisotropy = effectiveAniso;
+
+    const waterfallMat = new THREE.MeshStandardMaterial({
+      map: waterfallTex,
+      color: isNight ? 0x9ec5d8 : 0xffffff,
+      emissive: isNight ? 0x2c4b5c : 0xd8f3ff,
+      emissiveIntensity: isNight ? 0.38 : 0.24,
+      roughness: 0.25,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+
+    // Build curved ogee waterfall chute mesh spanning the 4 open central spillway bays (x = -26..+26)
+    const wfSegsY = 14;
+    const wfSegsX = 10;
+    const wfPos: number[] = [];
+    const wfUvs: number[] = [];
+    const wfIdx: number[] = [];
+    const wfWidth = 51.0;
+    for (let iy = 0; iy <= wfSegsY; iy++) {
+      const v = iy / wfSegsY;
+      // Smooth ogee spillway cascade curve hugging proud of the concrete dam wall down into the plunge pool
+      const wy = THREE.MathUtils.lerp(SRISAILAM_RESERVOIR_Y + 0.4, SRISAILAM_RIVER_Y - 0.3, Math.pow(v, 1.18));
+      const wz = SRISAILAM_DAM_Z + 12.8 + Math.pow(v, 0.86) * 26.8;
+      // Natural outward billow widening at the churning plunge impact
+      const spread = wfWidth * (1 + v * v * 0.24);
+      for (let ix = 0; ix <= wfSegsX; ix++) {
+        const u = ix / wfSegsX;
+        const wx = (u - 0.5) * spread;
+        const rippleZ = Math.sin(u * Math.PI * 8 + v * 6) * (0.45 + v * 0.8);
+        wfPos.push(wx, wy, wz + rippleZ);
+        wfUvs.push(u, v);
+      }
+    }
+    for (let iy = 0; iy < wfSegsY; iy++) {
+      for (let ix = 0; ix < wfSegsX; ix++) {
+        const a = iy * (wfSegsX + 1) + ix;
+        const b = a + 1;
+        const c = a + (wfSegsX + 1);
+        const d = c + 1;
+        wfIdx.push(a, c, b, b, c, d);
+      }
+    }
+    const waterfallGeo = new THREE.BufferGeometry();
+    waterfallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wfPos, 3));
+    waterfallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wfUvs, 2));
+    waterfallGeo.setIndex(wfIdx);
+    waterfallGeo.computeVertexNormals();
+    const waterfallMesh = new THREE.Mesh(waterfallGeo, waterfallMat);
+    group.add(waterfallMesh);
+
+    // Churning Turquoise-White Plunge Pool Apron at the foot of the roaring spillway
+    const plungeCanvas = document.createElement('canvas');
+    plungeCanvas.width = 256;
+    plungeCanvas.height = 256;
+    const plCtx = plungeCanvas.getContext('2d')!;
+    const plGrad = plCtx.createRadialGradient(128, 72, 16, 128, 128, 124);
+    plGrad.addColorStop(0, isNight ? 'rgba(204, 232, 244, 0.94)' : 'rgba(255, 255, 255, 0.96)');
+    plGrad.addColorStop(0.42, isNight ? 'rgba(130, 190, 212, 0.78)' : 'rgba(224, 248, 255, 0.84)');
+    plGrad.addColorStop(0.76, isNight ? 'rgba(54, 126, 148, 0.42)' : 'rgba(128, 214, 226, 0.46)');
+    plGrad.addColorStop(1, 'rgba(56, 160, 180, 0)');
+    plCtx.fillStyle = plGrad;
+    plCtx.fillRect(0, 0, 256, 256);
+    const plungeTex = new THREE.CanvasTexture(plungeCanvas);
+    plungeTex.colorSpace = THREE.SRGBColorSpace;
+    const plungeGeo = new THREE.PlaneGeometry(116, 62);
+    plungeGeo.rotateX(-Math.PI / 2);
+    const plungeMat = new THREE.MeshStandardMaterial({
+      map: plungeTex,
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.35,
+      emissive: isNight ? 0x1e3a4c : 0xd8f3ff,
+      emissiveIntensity: isNight ? 0.3 : 0.2,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const plungeMesh = new THREE.Mesh(plungeGeo, plungeMat);
+    plungeMesh.position.set(0, SRISAILAM_RIVER_Y + 0.14, SRISAILAM_DAM_Z + 52);
+    group.add(plungeMesh);
+
+    // 5. High Turquoise Srisailam Reservoir Lake (North of the Dam, y = 30.8m)
+    const resTexCanvas = document.createElement('canvas');
+    resTexCanvas.width = 256;
+    resTexCanvas.height = 256;
+    const resCtx = resTexCanvas.getContext('2d')!;
+    resCtx.fillStyle = isNight ? '#113a4e' : isEvening ? '#2e7d92' : '#40adc2';
+    resCtx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 220; i++) {
+      const rx = Math.random() * 256;
+      const ry = Math.random() * 256;
+      const rw = 12 + Math.random() * 34;
+      const rh = 1.5 + Math.random() * 3.5;
+      resCtx.fillStyle =
+        i % 2 === 0
+          ? isNight
+            ? 'rgba(120, 184, 210, 0.16)'
+            : 'rgba(186, 238, 248, 0.28)'
+          : isNight
+          ? 'rgba(14, 42, 58, 0.22)'
+          : 'rgba(32, 128, 152, 0.22)';
+      resCtx.fillRect(rx, ry, rw, rh);
+    }
+    const reservoirTex = new THREE.CanvasTexture(resTexCanvas);
+    reservoirTex.wrapS = THREE.RepeatWrapping;
+    reservoirTex.wrapT = THREE.RepeatWrapping;
+    reservoirTex.repeat.set(16, 16);
+    reservoirTex.colorSpace = THREE.SRGBColorSpace;
+    reservoirTex.anisotropy = effectiveAniso;
+
+    const reservoirGeo = new THREE.PlaneGeometry(780, 620);
+    reservoirGeo.rotateX(-Math.PI / 2);
+    const reservoirMat = new THREE.MeshStandardMaterial({
+      map: reservoirTex,
+      roughness: 0.15,
+      metalness: 0.24,
+      envMapIntensity: 1.15,
+    });
+    const reservoirMesh = new THREE.Mesh(reservoirGeo, reservoirMat);
+    reservoirMesh.position.set(0, SRISAILAM_RESERVOIR_Y, SRISAILAM_DAM_Z - 320);
+    reservoirMesh.receiveShadow = true;
+    group.add(reservoirMesh);
+
+    // 6. Deep Downstream Krishna River Gorge with Swirling White-Water Rapids (South of Dam, y = 1.8m)
     const riverTexCanvas = document.createElement('canvas');
     riverTexCanvas.width = 256;
     riverTexCanvas.height = 512;
     const rCtx = riverTexCanvas.getContext('2d')!;
     const rGrad = rCtx.createLinearGradient(0, 0, 256, 0);
-    rGrad.addColorStop(0, isNight ? '#0a2538' : '#186d8c');
-    rGrad.addColorStop(0.22, isNight ? '#113c59' : '#259ec4');
-    rGrad.addColorStop(0.5, isNight ? '#164d70' : '#32b8de');
-    rGrad.addColorStop(0.78, isNight ? '#113c59' : '#259ec4');
-    rGrad.addColorStop(1, isNight ? '#0a2538' : '#186d8c');
+    rGrad.addColorStop(0, isNight ? '#0a2534' : '#1b5d6c');
+    rGrad.addColorStop(0.22, isNight ? '#113c52' : '#257c8e');
+    rGrad.addColorStop(0.5, isNight ? '#164d68' : '#3095a6');
+    rGrad.addColorStop(0.78, isNight ? '#113c52' : '#257c8e');
+    rGrad.addColorStop(1, isNight ? '#0a2534' : '#1b5d6c');
     rCtx.fillStyle = rGrad;
     rCtx.fillRect(0, 0, 256, 512);
-    // Frothy whitewater mountain rapids & glistening current streaks
-    for (let i = 0; i < 240; i++) {
-      const rx = 18 + Math.random() * 220;
+    // Frothy white-water river rapids & swirling downstream foam trails (matching reference photo!)
+    for (let i = 0; i < 320; i++) {
+      const rx = 16 + Math.random() * 224;
       const ry = Math.random() * 512;
-      const rw = 2 + Math.random() * 7;
-      const rh = 16 + Math.random() * 44;
+      const rw = 2 + Math.random() * 9;
+      const rh = 18 + Math.random() * 52;
       rCtx.fillStyle =
         i % 3 === 0
           ? isNight
-            ? 'rgba(148, 210, 238, 0.24)'
-            : 'rgba(240, 252, 255, 0.42)'
+            ? 'rgba(164, 216, 238, 0.34)'
+            : 'rgba(242, 252, 255, 0.56)'
           : isNight
-          ? 'rgba(92, 168, 206, 0.16)'
-          : 'rgba(186, 238, 252, 0.28)';
+          ? 'rgba(92, 168, 206, 0.18)'
+          : 'rgba(186, 238, 248, 0.32)';
       rCtx.fillRect(rx, ry, rw, rh);
     }
     const shiradiRiverTex = new THREE.CanvasTexture(riverTexCanvas);
     shiradiRiverTex.wrapS = THREE.RepeatWrapping;
     shiradiRiverTex.wrapT = THREE.RepeatWrapping;
-    shiradiRiverTex.repeat.set(1, 20);
+    shiradiRiverTex.repeat.set(1, 14);
     shiradiRiverTex.colorSpace = THREE.SRGBColorSpace;
     shiradiRiverTex.anisotropy = effectiveAniso;
 
-    const riverSegs = 90;
+    const riverSegs = 80;
     const riverPositions: number[] = [];
     const riverUvs: number[] = [];
     const riverIndices: number[] = [];
-    const riverHalfWidth = 31;
-    const riverY = -21.0;
+    const riverHalfWidth = 52;
+    const riverY = SRISAILAM_RIVER_Y;
     for (let i = 0; i <= riverSegs; i++) {
       const u = i / riverSegs;
-      const rz = -540 + u * 1080;
+      const rz = SRISAILAM_DAM_Z + 18 + u * 720;
       const cx = shiradiGorgeCenterX(rz);
       const nextCx = shiradiGorgeCenterX(rz + 8);
       const tx = nextCx - cx;
@@ -5467,78 +5718,144 @@ export function buildTrackScene(
     shiradiRiverGeo.computeVertexNormals();
     const shiradiRiverMat = new THREE.MeshStandardMaterial({
       map: shiradiRiverTex,
-      roughness: 0.14,
-      metalness: 0.3,
-      envMapIntensity: 1.2,
+      roughness: 0.16,
+      metalness: 0.26,
+      envMapIntensity: 1.15,
       side: THREE.DoubleSide,
     });
     const shiradiRiverMesh = new THREE.Mesh(shiradiRiverGeo, shiradiRiverMat);
     shiradiRiverMesh.receiveShadow = true;
     group.add(shiradiRiverMesh);
 
-    // Mossy dark river boulders lining both rocky banks of the gorge rapids
-    const riverRockGeo = new THREE.DodecahedronGeometry(2.6, 0);
+    // Pebble & Boulder Riverbanks lining both rocky shores of the downstream Krishna canyon (matching photo!)
+    const riverRockGeo = new THREE.DodecahedronGeometry(2.4, 0);
     const riverRockMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x333c44 : 0x5c6668,
-      roughness: 0.9,
+      color: isNight ? 0x3b3d42 : 0x7a716c,
+      roughness: 0.92,
       metalness: 0.04,
       flatShading: true,
     });
-    const riverRockCount = lowPower ? 70 : 120;
+    const riverRockCount = lowPower ? 90 : 165;
     const riverRockInst = new THREE.InstancedMesh(riverRockGeo, riverRockMat, riverRockCount);
+    let rrPlaced = 0;
     for (let i = 0; i < riverRockCount; i++) {
-      const rz = -420 + (i / riverRockCount) * 840 + (rand() - 0.5) * 18;
+      const rz = SRISAILAM_DAM_Z + 52 + (i / riverRockCount) * 620 + (rand() - 0.5) * 14;
+      if (Math.abs(rz - SRISAILAM_BRIDGE_Z) < 15) continue;
       const side = i % 2 === 0 ? -1 : 1;
-      const inStream = i % 7 === 0;
-      const lat = inStream ? (rand() - 0.5) * 26 : side * (22 + rand() * 14);
+      const inStream = i % 9 === 0;
+      const lat = inStream ? (rand() - 0.5) * 32 : side * (36 + rand() * 17);
       const rx = shiradiGorgeCenterX(rz) + lat;
-      const sx = 0.8 + rand() * 1.9;
-      const sy = 0.55 + rand() * 1.15;
-      const sz = 0.8 + rand() * 1.9;
-      dummy.position.set(rx, inStream ? riverY - 0.35 : riverY - 0.1 + rand() * 1.2, rz);
+      if (!isClearOfTrack(rx, rz, barrierOffset + 6.0)) continue;
+      const sx = 0.8 + rand() * 2.1;
+      const sy = 0.45 + rand() * 1.1;
+      const sz = 0.8 + rand() * 2.1;
+      dummy.position.set(rx, inStream ? riverY - 0.3 : riverY - 0.05 + rand() * 1.6, rz);
       dummy.rotation.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
-      riverRockInst.setMatrixAt(i, dummy.matrix);
+      riverRockInst.setMatrixAt(rrPlaced, dummy.matrix);
+      rrPlaced++;
     }
+    riverRockInst.count = rrPlaced;
     riverRockInst.instanceMatrix.needsUpdate = true;
     riverRockInst.computeBoundingSphere();
     group.add(riverRockInst);
 
-    // 2. Soft Drifting Valley Mist Wisps hovering inside the deep river gorge & western forest valleys
+    // 7. Scenic Downstream Gorge Crossing Bridge IN FRONT OF SRISAILAM DAM (z = -66, y = 10.2)
+    // Carries the outbound road from the East Hill across the rushing river to the West Hill!
+    const bridgeGroup = new THREE.Group();
+    const bridgeCenterX = shiradiGorgeCenterX(SRISAILAM_BRIDGE_Z);
+    const bridgeSpan = 128;
+    const bridgeDeckGeo = new THREE.BoxGeometry(bridgeSpan, 1.85, barrierOffset * 2 + 1.8);
+    const bridgeDeck = new THREE.Mesh(bridgeDeckGeo, damBodyMat);
+    bridgeDeck.position.set(bridgeCenterX, SRISAILAM_BRIDGE_Y - 0.94, SRISAILAM_BRIDGE_Z);
+    bridgeDeck.castShadow = !lowPower;
+    bridgeDeck.receiveShadow = true;
+    bridgeGroup.add(bridgeDeck);
+
+    // 5 Heavy Concrete River Piers deeply rooted into the riverbed (y = -6.0 up to bridge deck!)
+    const bridgePierGeo = new THREE.BoxGeometry(3.2, 16.2, barrierOffset * 1.68);
+    const bridgeCapGeo = new THREE.BoxGeometry(4.6, 1.4, barrierOffset * 1.9);
+    for (const bxOff of [-44, -22, 0, 22, 44]) {
+      const bPier = new THREE.Mesh(bridgePierGeo, damPierMat);
+      bPier.position.set(bridgeCenterX + bxOff, 2.0, SRISAILAM_BRIDGE_Z);
+      bPier.castShadow = !lowPower;
+      bPier.receiveShadow = true;
+      const bCap = new THREE.Mesh(bridgeCapGeo, damParapetMat);
+      bCap.position.set(bridgeCenterX + bxOff, SRISAILAM_BRIDGE_Y - 2.0, SRISAILAM_BRIDGE_Z);
+      bridgeGroup.add(bPier, bCap);
+    }
+
+    // Concrete Bridge Parapet Walls flanking both sides of the downstream gorge bridge
+    const bridgeParapetGeo = new THREE.BoxGeometry(bridgeSpan, 1.24, 0.84);
+    for (const side of [-1, 1] as const) {
+      const bParapet = new THREE.Mesh(bridgeParapetGeo, damParapetMat);
+      bParapet.position.set(
+        bridgeCenterX,
+        SRISAILAM_BRIDGE_Y + 0.58,
+        SRISAILAM_BRIDGE_Z + side * (barrierOffset + 0.16)
+      );
+      bParapet.castShadow = !lowPower;
+      bridgeGroup.add(bParapet);
+    }
+    group.add(bridgeGroup);
+
+    // 8. Dramatic Billowing Spillway Mist Plume + Soft Valley Mist Banks hovering above the river gorge!
     const vMistCanvas = document.createElement('canvas');
     vMistCanvas.width = 128;
     vMistCanvas.height = 128;
     const vmCtx = vMistCanvas.getContext('2d')!;
     const vmGrad = vmCtx.createRadialGradient(64, 64, 6, 64, 64, 62);
-    vmGrad.addColorStop(0, 'rgba(235, 245, 252, 0.42)');
-    vmGrad.addColorStop(0.5, 'rgba(218, 234, 246, 0.2)');
-    vmGrad.addColorStop(1, 'rgba(206, 226, 242, 0)');
+    vmGrad.addColorStop(0, 'rgba(252, 254, 255, 0.68)');
+    vmGrad.addColorStop(0.45, 'rgba(232, 245, 252, 0.36)');
+    vmGrad.addColorStop(1, 'rgba(212, 232, 246, 0)');
     vmCtx.fillStyle = vmGrad;
     vmCtx.fillRect(0, 0, 128, 128);
     const vMistTex = new THREE.CanvasTexture(vMistCanvas);
     vMistTex.colorSpace = THREE.SRGBColorSpace;
     const vMistMat = new THREE.SpriteMaterial({
       map: vMistTex,
-      color: isNight ? 0x475569 : isEvening ? 0xf5d0b5 : 0xf1f7fc,
+      color: isNight ? 0x64748b : isEvening ? 0xfce0c8 : 0xf8fcff,
       transparent: true,
-      opacity: isNight ? 0.35 : 0.62,
+      opacity: isNight ? 0.42 : 0.78,
       depthWrite: false,
     });
+    const sprayMistMat = new THREE.SpriteMaterial({
+      map: vMistTex,
+      color: isNight ? 0x8da6bc : 0xffffff,
+      transparent: true,
+      opacity: isNight ? 0.56 : 0.92,
+      depthWrite: false,
+    });
+
+    // Towering luminous white spray cloud billowing straight out from Srisailam Dam's open spillway gates!
+    const spillwayMistPlume: Array<[number, number, number, number, number]> = [
+      [0, 11.5, SRISAILAM_DAM_Z + 43, 66, 32],
+      [-22, 10.0, SRISAILAM_DAM_Z + 46, 56, 28],
+      [22, 10.0, SRISAILAM_DAM_Z + 46, 56, 28],
+      [-10, 17.5, SRISAILAM_DAM_Z + 40, 52, 28],
+      [12, 17.5, SRISAILAM_DAM_Z + 40, 52, 28],
+      [0, 22.0, SRISAILAM_DAM_Z + 38, 44, 24],
+      [-34, 8.5, SRISAILAM_DAM_Z + 56, 54, 22],
+      [34, 8.5, SRISAILAM_DAM_Z + 56, 54, 22],
+      [0, 8.0, SRISAILAM_DAM_Z + 62, 74, 24],
+      [-16, 13.0, SRISAILAM_DAM_Z + 54, 58, 26],
+      [16, 13.0, SRISAILAM_DAM_Z + 54, 58, 26],
+    ];
+    for (const [mx, my, mz, mw, mh] of spillwayMistPlume) {
+      const sp = new THREE.Sprite(sprayMistMat);
+      sp.position.set(mx, my, mz);
+      sp.scale.set(mw, mh, 1);
+      group.add(sp);
+    }
+
+    // Soft downstream canyon mist wisps drifting along the Krishna river valley
     const mistSites: Array<[number, number, number, number, number]> = [
-      // Eastern river gorge mist banks hovering dramatically above the turquoise rapids
-      [shiradiGorgeCenterX(-260), -6, -260, 110, 34],
-      [shiradiGorgeCenterX(-130), -9, -130, 125, 38],
-      [shiradiGorgeCenterX(20), -11, 20, 118, 36],
-      [shiradiGorgeCenterX(170), -12, 170, 128, 38],
-      [shiradiGorgeCenterX(300), -10, 300, 130, 40],
-      // Western & Southern deep valley mist clouds
-      [-310, -4, -140, 120, 36],
-      [-325, -8, 20, 130, 38],
-      [-300, -10, 180, 125, 38],
-      [-140, -12, 340, 140, 40],
-      [80, -12, 345, 135, 38],
-      [40, 6, -370, 140, 40],
+      [shiradiGorgeCenterX(40), 7.5, 40, 96, 24],
+      [shiradiGorgeCenterX(170), 7.0, 170, 112, 26],
+      [shiradiGorgeCenterX(310), 6.5, 310, 125, 28],
+      [-285, 28, -40, 115, 30],
+      [310, 28, -30, 115, 30],
     ];
     for (const [mx, my, mz, mw, mh] of mistSites) {
       const sp = new THREE.Sprite(vMistMat);
@@ -5547,7 +5864,7 @@ export function buildTrackScene(
       group.add(sp);
     }
 
-    // 3. Shared Materials for Shiradi Viewpoint Gazebos, Basalt Cliffs & Start/Finish Paddock Village
+    // 9. Shared Materials for Ghat Viewpoint Gazebos, Basalt Cliffs & Start/Finish Paddock Village
     const shWoodMat = new THREE.MeshStandardMaterial({
       color: isNight ? 0x422a18 : 0x7c4e28,
       roughness: 0.88,
@@ -5592,7 +5909,7 @@ export function buildTrackScene(
     const shTentYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.58 });
     const shTentBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 });
 
-    // Helper: place an authentic Shiradi cliffside Viewpoint Overlook + Octagonal Gazebo + Yellow Viewpoint Sign!
+    // Helper: place an authentic Nallamala cliffside Viewpoint Overlook + Octagonal Gazebo + Yellow Viewpoint Sign!
     const gazeboDeckGeo = new THREE.CylinderGeometry(5.6, 6.0, 0.55, 8);
     const gazeboPilingGeo = new THREE.CylinderGeometry(0.32, 0.4, 14.0, 6);
     const gazeboPostGeo = new THREE.CylinderGeometry(0.16, 0.18, 3.6, 6);
@@ -5610,7 +5927,6 @@ export function buildTrackScene(
       hasGazebo: boolean,
       terracottaRoof: boolean
     ) => {
-      // Snap cleanly to the nearest track sample and offset safely outside the yellow guardrail
       let bestIdx = 0;
       let bestD = Infinity;
       for (let i = 0; i < samples.length; i++) {
@@ -5634,7 +5950,6 @@ export function buildTrackScene(
       vpGroup.position.set(vx, vy, vz);
       vpGroup.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
 
-      // Cliffside terrace deck anchored deeply into the mountainside on 6 heavy pilings (zero floating!)
       const deck = new THREE.Mesh(gazeboDeckGeo, shDeckMat);
       deck.position.y = 0.05;
       deck.receiveShadow = true;
@@ -5668,7 +5983,6 @@ export function buildTrackScene(
         vpGroup.add(roof);
       }
 
-      // Iconic Yellow View Point Camera Marker Post
       const signPole = new THREE.Mesh(signPoleGeo, shSignYellowMat);
       signPole.position.set(side * -2.2, 2.2, 3.6);
       const signBoard = new THREE.Mesh(signBoardGeo, shSignDarkMat);
@@ -5690,22 +6004,22 @@ export function buildTrackScene(
       });
     };
 
-    // View Point 1: Western Hairpin Bluff (Rustic Timber Gazebo overlooking Western Valley)
-    buildViewpointGazebo(-168, 62, -1, 0, true, false);
-    // View Point 2: Northern Summit Rocky Crag Overlook
-    buildViewpointGazebo(-22, -214, -0.8, 0.2, false, false);
-    // View Point 3: Northeast Summit Bluff (Terracotta-Roofed Gazebo overlooking Turquoise River Gorge!)
-    buildViewpointGazebo(248, -242, 0.85, -0.5, true, true);
+    // Dam Viewpoint 1: East-Hill Hairpin Bluff overlooking Srisailam Dam & Roaring Spillway
+    buildViewpointGazebo(124, 56, -1, -0.3, true, true);
+    // Dam Viewpoint 2: West-Hill Panoramic Bluff looking across the river gorge to the East-Hill switchbacks
+    buildViewpointGazebo(-136, 98, 1, -0.2, true, false);
+    // Dam Viewpoint 3: Upper East-Hill Terrace overlooking the Srisailam Dam crest & reservoir!
+    buildViewpointGazebo(224, -110, -0.7, -0.7, true, true);
 
-    // 4. Start / Finish Paddock Village directly South (+Z) of Start/Finish Straight (Red, White, Yellow, Blue Tents!)
-    const padSlabGeo = new THREE.BoxGeometry(46, 12.0, 18.5);
+    // 10. Start / Finish Paddock Village tucked cleanly East (+X) of the East-Hill Start/Finish Straight
+    const padSlabGeo = new THREE.BoxGeometry(18.5, 12.0, 44);
     const padTentRoofGeo = new THREE.ConeGeometry(3.4, 1.9, 4);
     padTentRoofGeo.rotateY(Math.PI / 4);
     const padTentLegGeo = new THREE.CylinderGeometry(0.09, 0.1, 3.2, 6);
     const padS = samples[0];
     const padYaw = Math.atan2(padS.tangent.x, padS.tangent.z);
-    // Right of heading East (+X) is South (+Z)!
-    const padLat = barrierOffset + 10.6;
+    // Right of heading North (-Z) is East (+X), safely away from the river canyon!
+    const padLat = barrierOffset + 11.2;
     const padX = padS.pos.x + padS.right.x * padLat;
     const padZ = padS.pos.z + padS.right.z * padLat;
     const padY = padS.pos.y - 0.12;
@@ -5740,29 +6054,30 @@ export function buildTrackScene(
       }
     }
     group.add(padGroup);
-    shiradiClearZones.push({ x: padX, z: padZ, r: 28 });
+    shiradiClearZones.push({ x: padX, z: padZ, r: 26 });
 
-    // 5. Dramatic Exposed Dark Basalt Cliff Crags embedded far below steep drop-offs & central mountain ridges (strictly clear of road!)
+    // 11. Exposed Nallamala Reddish-Basalt Rock Escarpments embedded well off the road on steep canyon flanks!
     const cliffRockGeo = new THREE.DodecahedronGeometry(4.8, 0);
     const cliffRockMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x262d36 : 0x4b5358,
+      color: isNight ? 0x332b29 : 0x6b564a,
       roughness: 0.94,
       metalness: 0.04,
       flatShading: true,
     });
     const rawCliffSites: Array<[number, number, number, number, number]> = [
-      [158, 286, 2.3, 2.2, 2.1],  // Deep valley cliff well south-east of Start/Finish
-      [322, -248, 2.5, 2.8, 2.3], // Steep eastern gorge cliff well below View Point 3
-      [336, -82, 2.4, 2.6, 2.2],  // Eastern canyon rim rock outcrop overlooking river gorge
-      [312, 64, 2.4, 2.5, 2.2],   // Mid-east canyon cliff crag
-      [-248, 62, 2.3, 2.4, 2.1],  // Western valley cliff well below View Point 1
-      [-42, -148, 2.4, 2.5, 2.2], // Interior forested mountain escarpment
-      [46, -82, 2.6, 2.6, 2.4],   // Exposed central mountain peak rock outcrop
-      [24, 34, 2.5, 2.4, 2.3],    // Lower central forested bluff
+      [148, -196, 2.5, 2.7, 2.2],  // East Dam abutment rocky crag
+      [-148, -196, 2.5, 2.7, 2.2], // West Dam abutment rocky crag
+      [88, 128, 2.2, 2.3, 2.0],    // East canyon bluff overlooking pebble riverbank
+      [-92, 54, 2.3, 2.4, 2.0],    // West canyon rock face above river rapids
+      [-104, -124, 2.4, 2.6, 2.1], // West gorge cliff facing the spillway waterfall
+      [112, -118, 2.4, 2.6, 2.1],  // East gorge cliff facing the spillway waterfall
+      [308, 40, 2.6, 2.8, 2.4],    // Upper East-Hill mountain rock outcrop
+      [-298, 20, 2.6, 2.8, 2.4],   // Upper West-Hill mountain rock outcrop
     ];
     const cliffSites = rawCliffSites.filter(([cx, cz, sx, , sz]) => {
       const maxR = Math.max(sx, sz) * 4.8;
-      if (!isClearOfTrack(cx, cz, barrierOffset + maxR + 10.0)) return false;
+      if (!isClearOfTrack(cx, cz, barrierOffset + maxR + 10.5)) return false;
+      if (isInsideSrisailamWaterOrDam(cx, cz, sampleMeshGroundY(cx, cz))) return false;
       if (
         shiradiClearZones.some(
           (z) => (cx - z.x) * (cx - z.x) + (cz - z.z) * (cz - z.z) < (z.r + maxR) * (z.r + maxR)
@@ -5790,13 +6105,45 @@ export function buildTrackScene(
     }
 
     disposables.push(
+      damConcTex,
+      damBodyMat,
+      damPierMat,
+      damParapetMat,
+      damGateSteelMat,
+      damHoistYellowMat,
+      damWallGeo,
+      pierGeo,
+      pierNoseGeo,
+      closedGateGeo,
+      openGateGeo,
+      hoistHouseGeo,
+      gantryBeamGeo,
+      damParapetGeo,
+      damCopingGeo,
+      damLampPoleGeo,
+      damLampHeadGeo,
+      damLampGlowMat,
+      waterfallTex,
+      waterfallMat,
+      waterfallGeo,
+      plungeTex,
+      plungeGeo,
+      plungeMat,
+      reservoirTex,
+      reservoirGeo,
+      reservoirMat,
       shiradiRiverTex,
       shiradiRiverGeo,
       shiradiRiverMat,
       riverRockGeo,
       riverRockMat,
+      bridgeDeckGeo,
+      bridgePierGeo,
+      bridgeCapGeo,
+      bridgeParapetGeo,
       vMistTex,
       vMistMat,
+      sprayMistMat,
       shWoodMat,
       shDeckMat,
       shTerracottaRoofMat,
@@ -7107,31 +7454,27 @@ export function buildTrackScene(
     let z = 0;
     let dist = barrierOffset + 10;
 
-    if (isHill && rand() < 0.36) {
-      // Blanket the deep valley slopes, central mountain dome, and opposite eastern gorge mountain wall with thick jungle!
+    if (isHill && rand() < 0.42) {
+      // Blanket BOTH steep Nallamala hills flanking the Krishna river gorge and the forested reservoir shoreline!
       const band = rand();
-      if (band < 0.34) {
-        // Dense central mountain dome inside the circuit loop
-        const ang = rand() * Math.PI * 2;
-        const rad = 18 + Math.sqrt(rand()) * 165;
-        x = 14 + Math.cos(ang) * rad;
-        z = -24 + Math.sin(ang) * rad;
-      } else if (band < 0.68) {
-        // Opposite eastern mountain ridge rising steeply across the turquoise river gorge
-        z = -410 + rand() * 820;
-        x = shiradiGorgeCenterX(z) + 40 + rand() * 175;
+      if (band < 0.36) {
+        // Dense East Nallamala Hill rainforest canopy between and above the ghat switchbacks
+        z = -380 + rand() * 720;
+        x = 68 + rand() * 290;
+      } else if (band < 0.72) {
+        // Dense West Nallamala Hill rainforest canopy rising opposite the river gorge
+        z = -380 + rand() * 720;
+        x = -68 - rand() * 290;
       } else {
-        // Western, Northern & Southern deep forested valleys surrounding the hill pass
-        const ang = rand() * Math.PI * 2;
-        const rad = 250 + rand() * 195;
-        x = 12 + Math.cos(ang) * rad;
-        z = -18 + Math.sin(ang) * rad;
+        // Far Northern reservoir headlands & forested peninsulas framing the high turquoise lake!
+        z = -620 + rand() * 250;
+        x = (rand() > 0.5 ? 1 : -1) * (135 + rand() * 260);
       }
       dist = barrierOffset + 48;
     } else {
       const sample = samples[sampleIdx];
       const side = rand() > 0.5 ? 1 : -1;
-      // Area 83 & Shiradi Hill pack lush broadleaf trees tightly into every roadside & infield woodland pocket!
+      // Area 83 & Srisailam Nallamala Hills pack lush broadleaf trees tightly into every roadside & hillside pocket!
       const closeBand = rand() < (isOffroad || isHill ? 0.72 : 0.45);
       dist = closeBand
         ? barrierOffset + (isOffroad || isHill ? 4.4 : 6.5) + rand() * (isOffroad || isHill ? 20 : 20)
@@ -7140,12 +7483,10 @@ export function buildTrackScene(
       z = sample.pos.z + sample.right.z * side * dist + (rand() - 0.5) * (isOffroad || isHill ? 14 : 18);
     }
 
-    if (!isClearOfTrack(x, z, barrierOffset + (isCity ? 18 : isStadium ? 22 : isOffroad || isHill ? 3.8 : 5.2))) continue;
-    // Keep Area 83 & Shiradi Hill viewpoints, paddock tents & clearings free of trees!
+    if (!isClearOfTrack(x, z, barrierOffset + (isCity ? 18 : isStadium ? 22 : isOffroad || isHill ? 4.2 : 5.2))) continue;
+    // Keep Area 83 & Srisailam viewpoints, paddock tents & clearings free of trees!
     if (isOffroad && area83ClearZones.some((cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < cz.r * cz.r)) continue;
     if (isHill && shiradiClearZones.some((cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < cz.r * cz.r)) continue;
-    // Keep the Shiradi Eastern Turquoise River Gorge channel completely open water!
-    if (isHill && Math.abs(x - shiradiGorgeCenterX(z)) < 35) continue;
     // Keep the Riverside river channel completely open water (no trees inside the river!)
     if (isRiverside && dist < barrierOffset + 52) {
       const sp = samples[sampleIdx];
@@ -7155,10 +7496,12 @@ export function buildTrackScene(
     if (isInsidePond(x, z)) continue;
 
     const gy = sampleMeshGroundY(x, z);
+    // Keep the Srisailam Reservoir, concrete dam footprint, spillway plunge pool, river gorge & bridge completely clear!
+    if (isInsideSrisailamWaterOrDam(x, z, gy)) continue;
     const s = isHill ? 0.85 + rand() * 0.92 : isOffroad ? 0.72 + rand() * 0.74 : 0.78 + rand() * 0.62;
     const sy = s * (isHill ? 0.92 + rand() * 0.42 : isOffroad ? 0.86 + rand() * 0.34 : 0.88 + rand() * 0.36);
 
-    // Sink trunk base slightly deeper (-0.42m on steep Shiradi slopes) so trees NEVER float on valley hillsides!
+    // Sink trunk base slightly deeper (-0.42m on steep Nallamala slopes) so trees NEVER float on valley hillsides!
     dummy.position.set(x, gy - (isHill ? 0.42 : 0.14), z);
     dummy.rotation.set((rand() - 0.5) * 0.05, rand() * Math.PI * 2, (rand() - 0.5) * 0.05);
     dummy.scale.set(s, sy, s);
@@ -7329,8 +7672,9 @@ export function buildTrackScene(
     const rockRadius = Math.max(sx, sz) * 1.55;
     if (!isClearOfTrack(x, z, barrierOffset + rockRadius + (isHill ? 6.5 : 2.8))) continue;
     if (isInsidePond(x, z)) continue;
+    const gy = sampleMeshGroundY(x, z);
     if (isHill) {
-      if (Math.abs(x - shiradiGorgeCenterX(z)) < 34) continue;
+      if (isInsideSrisailamWaterOrDam(x, z, gy)) continue;
       if (
         shiradiClearZones.some(
           (cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < (cz.r + rockRadius) * (cz.r + rockRadius)
@@ -7340,7 +7684,6 @@ export function buildTrackScene(
       }
     }
 
-    const gy = sampleMeshGroundY(x, z);
     dummy.position.set(x, gy - 0.35 * sy, z);
     dummy.rotation.set(rand() * 0.25, rand() * Math.PI * 2, rand() * 0.25);
     dummy.scale.set(sx, sy, sz);
@@ -7374,6 +7717,7 @@ export function buildTrackScene(
     if (!isClearOfTrack(x, z, barrierOffset + 2.1)) continue;
     if (isInsidePond(x, z)) continue;
     const gy = sampleMeshGroundY(x, z);
+    if (isInsideSrisailamWaterOrDam(x, z, gy)) continue;
     addBushCluster(x, gy, z, 1);
   }
 
@@ -7424,7 +7768,7 @@ export function buildTrackScene(
     if (!isClearOfTrack(x, z, barrierOffset + (isHill ? 6.5 : 4.5))) continue;
     if (isInsidePond(x, z)) continue;
     if (isHill) {
-      if (Math.abs(x - shiradiGorgeCenterX(z)) < 34) continue;
+      if (isInsideSrisailamWaterOrDam(x, z, sampleMeshGroundY(x, z))) continue;
       if (shiradiClearZones.some((cz) => (x - cz.x) * (x - cz.x) + (z - cz.z) * (z - cz.z) < cz.r * cz.r)) continue;
     }
     const s = 0.8 + rand() * 0.55;

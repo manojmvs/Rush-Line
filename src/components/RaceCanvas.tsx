@@ -350,13 +350,13 @@ export function RaceCanvas({
     const camera = new THREE.PerspectiveCamera(
       64,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
-      0.2,
+      0.08,
       cameraFar
     );
 
-    const isGoKartTrack = trackId === 'gokart-track';
+    const isGoKartTrack = false;
     const isCityTrack = trackId === 'city-track';
-    const vehicleStyle: 'car' | 'gokart' = isGoKartTrack ? 'gokart' : 'car';
+    const vehicleStyle: 'car' | 'gokart' = 'car';
     const carSpawnOpts = {
       isGoKart: isGoKartTrack,
       isCity: isCityTrack,
@@ -784,6 +784,13 @@ export function RaceCanvas({
       ? 3.55
       : 2.55;
     let camY = playerCar.y;
+    let cockpitHeadHeave = 0;
+    let cockpitHeadPitch = 0;
+    let cockpitHeadRoll = 0;
+    let cockpitLookYaw = 0;
+    const _wristLocal = new THREE.Vector3();
+    const _armDir = new THREE.Vector3();
+    const _unitZ = new THREE.Vector3(0, 0, 1);
     let impactShake = 0;
     let victoryCamBlend = 0;
     let victoryCamPosInit = false;
@@ -814,10 +821,21 @@ export function RaceCanvas({
       playerCar.gear = 1;
       playerCar.yawRate = 0;
       playerCar.steerAngle = 0;
+      playerCar.pitch = 0;
+      playerCar.pitchVel = 0;
+      playerCar.roll = 0;
+      playerCar.rollVel = 0;
+      playerCar.suspensionHeave = 0;
+      playerCar.suspensionHeaveVel = 0;
+      playerCar.roadBumpEnergy = 0;
       playerCar.heading = Math.atan2(s.tangent.x, s.tangent.z);
       playerCar.prevHeading = playerCar.heading;
       camHeading = playerCar.heading;
       camY = playerCar.y;
+      cockpitHeadHeave = 0;
+      cockpitHeadPitch = 0;
+      cockpitHeadRoll = 0;
+      cockpitLookYaw = 0;
     };
 
     // Hardware USB / Bluetooth Gamepad & Joystick Controller state (edge detection + rumble throttle)
@@ -975,6 +993,23 @@ export function RaceCanvas({
       return { throttle, brake, reverse, touchBrake, steer, handbrake, nitro, shiftUp, shiftDown };
     };
 
+    const aimCockpitArm = (
+      sprungGroup: THREE.Group,
+      arm: THREE.Group | undefined,
+      wristAnchor: THREE.Object3D | undefined
+    ) => {
+      if (!arm || !wristAnchor) return;
+      wristAnchor.getWorldPosition(_wristLocal);
+      sprungGroup.worldToLocal(_wristLocal);
+      _armDir.subVectors(_wristLocal, arm.position);
+      const dist = _armDir.length();
+      if (dist > 0.01) {
+        _armDir.divideScalar(dist);
+        arm.quaternion.setFromUnitVectors(_unitZ, _armDir);
+        arm.scale.set(1, 1, dist);
+      }
+    };
+
     const syncRig = (
       rig: CarMeshRig,
       x: number,
@@ -986,12 +1021,43 @@ export function RaceCanvas({
       steerAngle: number,
       wheelSpin: number,
       braking: boolean,
-      nitroActive: boolean
+      nitroActive: boolean,
+      suspensionHeave = 0,
+      isCockpitView = false,
+      rpmRatio = 0
     ) => {
       rig.root.position.set(x, y, z);
       rig.root.rotation.y = heading;
+
+      const showCockpit = isCockpitView && Boolean(rig.cockpitGroup);
+      rig.bodyGroup.visible = !showCockpit;
+      rig.bodyGroup.position.y = suspensionHeave;
       rig.bodyGroup.rotation.x = pitch;
       rig.bodyGroup.rotation.z = roll;
+
+      if (rig.cockpitGroup) {
+        rig.cockpitGroup.visible = showCockpit;
+        if (showCockpit && rig.cockpitSprungGroup) {
+          rig.cockpitSprungGroup.position.y = suspensionHeave * 1.18;
+          rig.cockpitSprungGroup.rotation.x = pitch * 1.14;
+          rig.cockpitSprungGroup.rotation.z = roll * 1.18;
+
+          if (rig.cockpitSteeringWheel) {
+            rig.cockpitSteeringWheel.rotation.z = -steerAngle * 2.65;
+          }
+          if (rig.cockpitRpmLedMats) {
+            for (let i = 0; i < rig.cockpitRpmLedMats.length; i++) {
+              const threshold = 0.52 + i * 0.1;
+              rig.cockpitRpmLedMats[i].emissiveIntensity = rpmRatio >= threshold ? 2.2 : 0.08;
+            }
+          }
+          // Update world matrices once so forearm IK tracks the live rotating gloved hands cleanly
+          rig.root.updateMatrixWorld(true);
+          aimCockpitArm(rig.cockpitSprungGroup, rig.cockpitLeftArm, rig.cockpitLeftHandAnchor);
+          aimCockpitArm(rig.cockpitSprungGroup, rig.cockpitRightArm, rig.cockpitRightHandAnchor);
+        }
+      }
+
       for (const fw of rig.frontWheels) {
         fw.rotation.y = steerAngle;
       }
@@ -1006,8 +1072,8 @@ export function RaceCanvas({
       }
       rig.brakeLightMat.emissiveIntensity = braking ? 3.2 : 0.75;
       for (const fl of rig.nitroFlames) {
-        fl.visible = nitroActive;
-        if (nitroActive) {
+        fl.visible = !showCockpit && nitroActive;
+        if (nitroActive && !showCockpit) {
           fl.scale.set(1, 1, 0.75 + Math.random() * 0.55);
         }
       }
@@ -1607,7 +1673,10 @@ export function RaceCanvas({
           0.65
         );
 
-        // Update player 3D rig (drift slip angle + counter-steer wheels + roadPitch & suspension!)
+        const isCockpitCam = !raceEnded && cameraModeRef.current === 'cockpit';
+        const playerRpmRatio = THREE.MathUtils.clamp((playerCar.rpm - 1150) / (8600 - 1150), 0, 1);
+
+        // Update player 3D rig (drift slip angle + counter-steer wheels + roadPitch & spring-damper suspension!)
         syncRig(
           playerRig,
           renderPx,
@@ -1619,10 +1688,13 @@ export function RaceCanvas({
           visualPlayerSteer,
           playerCar.wheelSpin,
           playerCar.braking,
-          playerCar.nitroActive || playerCar.driftBoostTimer > 0
+          playerCar.nitroActive || playerCar.driftBoostTimer > 0,
+          playerCar.suspensionHeave,
+          isCockpitCam,
+          playerRpmRatio
         );
 
-        // Update AI 3D rigs with interpolation & expressive drift slip angle
+        // Update AI 3D rigs with interpolation, live suspension heave & expressive drift slip angle
         for (const ai of aiRivals) {
           if (ai.car.eliminated) {
             ai.rig.root.visible = false;
@@ -1645,7 +1717,10 @@ export function RaceCanvas({
             aiVisualSteer,
             ai.car.wheelSpin,
             ai.car.braking,
-            ai.car.nitroActive || ai.car.driftBoostTimer > 0
+            ai.car.nitroActive || ai.car.driftBoostTimer > 0,
+            ai.car.suspensionHeave,
+            false,
+            0
           );
         }
 
@@ -1949,6 +2024,7 @@ export function RaceCanvas({
         const speedRatio = THREE.MathUtils.clamp(Math.abs(playerCar.speed) / 62, 0, 1);
 
         if (raceEnded) {
+          camera.up.set(0, 1, 0);
           // Smoothly swing around into Front-3/4 Victory Hero Camera framing the stopped car on the LEFT
           // with the APEX checkered finish gantry behind it (exact Level Complete reference framing!)
           if (!victoryCamPosInit) {
@@ -1958,14 +2034,14 @@ export function RaceCanvas({
           }
           victoryCamBlend = THREE.MathUtils.damp(victoryCamBlend, 1, 2.8, dt);
 
-          const heroCamX = renderPx + sinH * (isGoKartTrack ? 4.8 : 6.4) - rightX * (isGoKartTrack ? 2.4 : 3.1);
-          const heroCamY = camY + (isGoKartTrack ? 1.55 : 1.95);
-          const heroCamZ = renderPz + cosH * (isGoKartTrack ? 4.8 : 6.4) - rightZ * (isGoKartTrack ? 2.4 : 3.1);
+          const heroCamX = renderPx + sinH * 6.4 - rightX * 3.1;
+          const heroCamY = camY + 1.95;
+          const heroCamZ = renderPz + cosH * 6.4 - rightZ * 3.1;
 
           // Look slightly to the right of the car so the car sits cleanly on the left half behind the HUD!
-          const heroLookX = renderPx - sinH * 0.9 + rightX * (isGoKartTrack ? 1.65 : 2.25);
-          const heroLookY = camY + (isGoKartTrack ? 0.78 : 1.1);
-          const heroLookZ = renderPz - cosH * 0.9 + rightZ * (isGoKartTrack ? 1.65 : 2.25);
+          const heroLookX = renderPx - sinH * 0.9 + rightX * 2.25;
+          const heroLookY = camY + 1.1;
+          const heroLookZ = renderPz - cosH * 0.9 + rightZ * 2.25;
 
           victoryCamCurr.x = THREE.MathUtils.damp(victoryCamCurr.x, heroCamX, 3.4, dt);
           victoryCamCurr.y = Math.max(
@@ -1983,35 +2059,74 @@ export function RaceCanvas({
         } else {
           const shakeX = impactShake > 0 ? (Math.random() - 0.5) * impactShake * 0.9 : 0;
           const shakeY = impactShake > 0 ? (Math.random() - 0.5) * impactShake * 0.65 : 0;
+          const roadRumbleY =
+            !playerCar.airborne && playerCar.roadBumpEnergy > 0.04
+              ? Math.sin(playerCar.suspensionDistance * 3.4) * playerCar.roadBumpEnergy * 0.018
+              : 0;
 
-          if (cm === 'hood') {
-            const hoodFwd = isGoKartTrack ? 0.16 : 0.35;
-            const hoodY = isGoKartTrack ? 1.12 : 1.32;
+          if (cm === 'cockpit') {
+            // Damped driver-head inertia lags ~45% behind chassis springs so the player BOTH feels
+            // bumps in their seat AND vividly sees the steering wheel, hands, dash & hood bounce/pitch/roll!
+            cockpitHeadHeave = THREE.MathUtils.damp(cockpitHeadHeave, playerCar.suspensionHeave * 0.44, 8.2, dt);
+            cockpitHeadPitch = THREE.MathUtils.damp(cockpitHeadPitch, playerCar.pitch * 0.38, 8.2, dt);
+            cockpitHeadRoll = THREE.MathUtils.damp(cockpitHeadRoll, playerCar.roll * 0.40, 8.2, dt);
+            cockpitLookYaw = THREE.MathUtils.damp(cockpitLookYaw, visualPlayerSteer * 0.14, 7.0, dt);
+
+            const eyeSin = Math.sin(visualPlayerHeading);
+            const eyeCos = Math.cos(visualPlayerHeading);
+            const eyeZ = -0.38;
+            const eyeY = 1.13 + cockpitHeadHeave + roadRumbleY * 0.6 + shakeY * 0.18;
+
+            _camTargetPos.set(
+              renderPx + eyeSin * eyeZ + shakeX * 0.14,
+              renderPy + eyeY,
+              renderPz + eyeCos * eyeZ
+            );
+
+            const lookH = visualPlayerHeading + cockpitLookYaw;
+            const lSin = Math.sin(lookH);
+            const lCos = Math.cos(lookH);
+            const totalHeadPitch = playerCar.roadPitch + cockpitHeadPitch;
+            _camLookTarget.set(
+              _camTargetPos.x + lSin * 20,
+              _camTargetPos.y - 1.48 - Math.sin(totalHeadPitch) * 20,
+              _camTargetPos.z + lCos * 20
+            );
+
+            camera.up.set(
+              -Math.sin(cockpitHeadRoll) * eyeCos,
+              Math.cos(cockpitHeadRoll),
+              Math.sin(cockpitHeadRoll) * eyeSin
+            );
+            camera.position.copy(_camTargetPos);
+            camera.lookAt(_camLookTarget);
+          } else if (cm === 'hood') {
+            camera.up.set(0, 1, 0);
+            const hoodFwd = 0.35;
+            const hoodY = 1.32 + playerCar.suspensionHeave * 0.55 + roadRumbleY;
             _camTargetPos.set(renderPx + sinH * hoodFwd + shakeX, camY + hoodY + shakeY, renderPz + cosH * hoodFwd);
             _camLookTarget.set(
               renderPx + sinH * 24,
-              camY + (isGoKartTrack ? 0.96 : 1.15) - Math.sin(playerCar.roadPitch) * 6,
+              camY + 1.15 - Math.sin(playerCar.roadPitch + playerCar.pitch * 0.45) * 6,
               renderPz + cosH * 24
             );
             camera.position.copy(_camTargetPos);
             camera.lookAt(_camLookTarget);
           } else if (cm === 'bumper') {
-            const bmpFwd = isGoKartTrack ? 1.38 : 2.1;
-            const bmpY = isGoKartTrack ? 0.44 : 0.68;
+            camera.up.set(0, 1, 0);
+            const bmpFwd = 2.1;
+            const bmpY = 0.68 + playerCar.suspensionHeave * 0.4 + roadRumbleY;
             _camTargetPos.set(renderPx + sinH * bmpFwd + shakeX, camY + bmpY + shakeY, renderPz + cosH * bmpFwd);
             _camLookTarget.set(
               renderPx + sinH * 26,
-              camY + (isGoKartTrack ? 0.44 : 0.65) - Math.sin(playerCar.roadPitch) * 6,
+              camY + 0.65 - Math.sin(playerCar.roadPitch + playerCar.pitch * 0.35) * 6,
               renderPz + cosH * 26
             );
             camera.position.copy(_camTargetPos);
             camera.lookAt(_camLookTarget);
           } else {
-            const baseDist = isGoKartTrack
-              ? cm === 'far-chase'
-                ? 7.0
-                : 5.05
-              : isCityTrack
+            camera.up.set(0, 1, 0);
+            const baseDist = isCityTrack
               ? cm === 'far-chase'
                 ? 7.6
                 : 5.65
@@ -2020,15 +2135,11 @@ export function RaceCanvas({
               : 6.9;
             const targetDist =
               baseDist +
-              speedRatio * (isGoKartTrack ? 0.72 : isCityTrack ? 0.65 : 0.95) +
+              speedRatio * (isCityTrack ? 0.65 : 0.95) +
               (playerCar.nitroActive || playerCar.driftBoostTimer > 0 ? 0.45 : 0) +
               (playerCar.airborne ? 0.65 : 0);
             const targetHeight =
-              (isGoKartTrack
-                ? cm === 'far-chase'
-                  ? 2.75
-                  : 1.98
-                : isCityTrack
+              (isCityTrack
                 ? cm === 'far-chase'
                   ? 2.65
                   : 1.92
@@ -2044,14 +2155,14 @@ export function RaceCanvas({
             const minCamGroundY = builtTrack.getGroundY(desiredCamX, desiredCamZ) + 0.85;
             camera.position.set(
               desiredCamX,
-              Math.max(camY + camHeight + shakeY, minCamGroundY),
+              Math.max(camY + camHeight + playerCar.suspensionHeave * 0.24 + roadRumbleY + shakeY, minCamGroundY),
               desiredCamZ
             );
-            const lookAheadDist = isGoKartTrack ? 6.4 : isCityTrack ? 11.5 : 7.8;
-            const lookHeight = isGoKartTrack ? 0.82 : isCityTrack ? 1.38 : 1.05;
+            const lookAheadDist = isCityTrack ? 11.5 : 7.8;
+            const lookHeight = isCityTrack ? 1.38 : 1.05;
             _camLookTarget.set(
               renderPx + sinCam * lookAheadDist,
-              camY + lookHeight - Math.sin(playerCar.roadPitch) * 2.2,
+              camY + lookHeight + playerCar.suspensionHeave * 0.35 - Math.sin(playerCar.roadPitch) * 2.2,
               renderPz + cosCam * lookAheadDist
             );
             camera.lookAt(_camLookTarget);
@@ -2063,6 +2174,10 @@ export function RaceCanvas({
 
         const targetFov = raceEnded
           ? 52
+          : cm === 'cockpit'
+          ? 68 +
+            speedRatio * 8.5 +
+            (playerCar.nitroActive ? 4.2 : playerCar.driftBoostTimer > 0 ? 2.4 : 0)
           : 62 +
             speedRatio * 13.5 +
             (playerCar.nitroActive ? 5.2 : playerCar.driftBoostTimer > 0 ? 3.2 : 0);
@@ -2257,7 +2372,10 @@ export function RaceCanvas({
       0,
       0,
       false,
-      false
+      false,
+      0,
+      cameraModeRef.current === 'cockpit',
+      0
     );
     for (const ai of aiRivals) {
       syncRig(ai.rig, ai.car.x, ai.car.y, ai.car.z, ai.car.heading, 0, 0, 0, 0, false, false);

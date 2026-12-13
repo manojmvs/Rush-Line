@@ -63,12 +63,8 @@ interface SelectRaceScreenProps {
 
 const TRACK_SUBTITLES: Record<TrackId, string> = {
   'offroad-track': 'Area 83 · 18-Turn Dirt Circuit',
-  'hill-track': 'Shiradi · 28-Turn Forest Pass',
+  'hill-track': 'Srisailam · Two-Hill Dam Ghat',
   'city-track': 'Old City Bazaar Street',
-  'riverside-track': 'Emerald River Bend',
-  'stadium-track': 'Floodlit Arena Bowl',
-  'racing-track': 'Grand Prix Circuit',
-  'gokart-track': 'Technical Kart Arena',
 };
 
 export function SelectRaceScreen({

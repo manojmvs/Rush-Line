@@ -10,7 +10,131 @@ export interface CarMeshRig {
   nitroFlames: THREE.Mesh[];
   steeringWheel?: THREE.Object3D;
   driverHead?: THREE.Object3D;
+  // First-person in-car cockpit rig (visible exclusively in 'cockpit' camera angle)
+  cockpitGroup?: THREE.Group;
+  cockpitSprungGroup?: THREE.Group;
+  cockpitSteeringWheel?: THREE.Group;
+  cockpitLeftHandAnchor?: THREE.Object3D;
+  cockpitRightHandAnchor?: THREE.Object3D;
+  cockpitLeftArm?: THREE.Group;
+  cockpitRightArm?: THREE.Group;
+  cockpitRpmLedMats?: THREE.MeshStandardMaterial[];
   dispose: () => void;
+}
+
+function createCockpitClusterTexture(accentHex: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  // Deep motorsport OLED cluster background
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, 512, 192);
+
+  // Subtle recessed carbon bezel border
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 504, 184);
+
+  // Left Dial: Tachometer Arc
+  const cxL = 128;
+  const cyL = 104;
+  ctx.beginPath();
+  ctx.arc(cxL, cyL, 66, Math.PI * 0.78, Math.PI * 2.22);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cxL, cyL, 66, Math.PI * 0.78, Math.PI * 1.92);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cxL, cyL, 66, Math.PI * 1.92, Math.PI * 2.22);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI * 0.78 + (i / 8) * Math.PI * 1.44;
+    const x1 = cxL + Math.cos(a) * 52;
+    const y1 = cyL + Math.sin(a) * 52;
+    const x2 = cxL + Math.cos(a) * 62;
+    const y2 = cyL + Math.sin(a) * 62;
+    ctx.strokeStyle = i >= 7 ? '#f87171' : '#e2e8f0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 15px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('RPM x1000', cxL, cyL + 22);
+
+  // Center Digital Telemetry Panel
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(212, 34, 88, 124);
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(212, 34, 88, 124);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('DRIVE', 256, 56);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 40px monospace';
+  ctx.fillText('GT', 256, 108);
+  ctx.fillStyle = '#22c55e';
+  ctx.fillRect(226, 126, 60, 10);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('SUSP ACT', 256, 150);
+
+  // Right Dial: Speed & Boost / Temp Bars
+  const cxR = 384;
+  const cyR = 104;
+  ctx.beginPath();
+  ctx.arc(cxR, cyR, 66, Math.PI * 0.78, Math.PI * 2.22);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cxR, cyR, 66, Math.PI * 0.78, Math.PI * 1.75);
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * 0.78 + (i / 10) * Math.PI * 1.44;
+    const x1 = cxR + Math.cos(a) * 52;
+    const y1 = cyR + Math.sin(a) * 52;
+    const x2 = cxR + Math.cos(a) * 62;
+    const y2 = cyR + Math.sin(a) * 62;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('KM/H', cxR, cyR + 22);
+
+  // Top telemetry status ticks
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i < 4 ? '#22c55e' : '#f59e0b';
+    ctx.fillRect(216 + i * 14, 16, 10, 6);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function createContactShadowTexture(): THREE.CanvasTexture {
@@ -1593,6 +1717,581 @@ export function buildVehicleMesh(
   shadowPlane.position.y = 0.035;
   root.add(shadowPlane);
 
+  // =========================================================================
+  // 7. FIRST-PERSON IN-CAR COCKPIT RIG (STEERING WHEEL, HANDS, FOREARMS,
+  //    GLOWING GAUGE CLUSTER, DASHBOARD, A-PILLARS & PAINTED HOOD)
+  // =========================================================================
+  const cockpitGroup = new THREE.Group();
+  cockpitGroup.visible = false;
+  root.add(cockpitGroup);
+
+  const cockpitSprungGroup = new THREE.Group();
+  cockpitGroup.add(cockpitSprungGroup);
+
+  const dashAlcantaraMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x161b24,
+      roughness: 0.86,
+      metalness: 0.08,
+    })
+  );
+  const dashTrimMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x242c3a,
+      roughness: 0.44,
+      metalness: 0.48,
+    })
+  );
+  const leatherGripMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x12151c,
+      roughness: 0.72,
+      metalness: 0.1,
+    })
+  );
+  const gloveLeatherMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1e2430,
+      roughness: 0.62,
+      metalness: 0.14,
+    })
+  );
+  const glovePalmMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x11141b,
+      roughness: 0.85,
+      metalness: 0.05,
+    })
+  );
+  const suitSleeveMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x202736,
+      roughness: 0.78,
+      metalness: 0.08,
+    })
+  );
+  const clusterTex = createCockpitClusterTexture(config.accentColor || '#f59e0b');
+  disposables.push(clusterTex);
+  const clusterScreenMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: clusterTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: clusterTex,
+      emissiveIntensity: 0.95,
+      roughness: 0.22,
+      metalness: 0.1,
+    })
+  );
+
+  const addCockpitMesh = (
+    parent: THREE.Object3D,
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    ry = 0,
+    rz = 0
+  ): THREE.Mesh => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  // 7a. Sculpted Painted Hood & Front Fender Crests (visible straight out the windshield — shows suspension pitch/roll!)
+  const hoodLen = Math.max(1.15, halfL - 0.86);
+  const hoodMidZ = 0.74 + hoodLen * 0.5;
+  const hoodBaseY = Math.max(0.76, Math.min(0.88, spec.hoodY + 0.04));
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(spec.wid * 0.68, 0.09, hoodLen)),
+    paintMat,
+    0,
+    hoodBaseY - 0.04,
+    hoodMidZ,
+    0.095
+  );
+  // Central sculpted hood power dome + accent pinstripe
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(0.46, 0.042, hoodLen * 0.86)),
+    paintMat,
+    0,
+    hoodBaseY - 0.005,
+    hoodMidZ - 0.04,
+    0.095
+  );
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(0.11, 0.046, hoodLen * 0.84)),
+    accentMat,
+    0,
+    hoodBaseY - 0.002,
+    hoodMidZ - 0.04,
+    0.095
+  );
+  // Left & Right front fender haunches + exterior side mirrors
+  for (const side of [-1, 1]) {
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.32, 0.14, hoodLen * 0.92)),
+      paintMat,
+      side * (halfW - 0.22),
+      hoodBaseY - 0.02,
+      hoodMidZ - 0.04,
+      0.085,
+      0,
+      side * 0.08
+    );
+    // Exterior side mirror stalks visible near A-pillar base
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.18, 0.085, 0.12)),
+      paintMat,
+      side * 0.86,
+      0.93,
+      0.48,
+      0,
+      side * -0.22,
+      0
+    );
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.14, 0.065, 0.02)),
+      chromeMat,
+      side * 0.86,
+      0.93,
+      0.42,
+      0,
+      side * -0.22,
+      0
+    );
+  }
+  // Black wiper cowl at windshield base
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(spec.wid * 0.82, 0.06, 0.16)),
+    darkMeshMat,
+    0,
+    hoodBaseY + 0.04,
+    0.72,
+    0.15
+  );
+
+  // 7b. Curved Carbon & Alcantara Racing Dashboard + Glowing Instrument Cluster
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(1.52, 0.20, 0.50)),
+    dashAlcantaraMat,
+    0,
+    0.79,
+    0.45,
+    0.06
+  );
+  // Sculpted upper dash brow & accent contrast trim strip
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(1.48, 0.028, 0.04)),
+    accentMat,
+    0,
+    0.885,
+    0.22
+  );
+  // Lower footwell & center console spine
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(1.46, 0.34, 0.36)),
+    darkMeshMat,
+    0,
+    0.54,
+    0.40
+  );
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(0.28, 0.28, 0.86)),
+    carbonMat,
+    0,
+    0.58,
+    -0.06
+  );
+  // Side door upper sills enclosing the cockpit flanks
+  for (const side of [-1, 1]) {
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.14, 0.26, 1.15)),
+      dashAlcantaraMat,
+      side * 0.74,
+      0.77,
+      0.06
+    );
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.03, 0.025, 0.96)),
+      accentMat,
+      side * 0.67,
+      0.86,
+      0.08
+    );
+    // Angled carbon dashboard air vents
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.16, 0.075, 0.05)),
+      dashTrimMat,
+      side * 0.44,
+      0.825,
+      0.22,
+      0,
+      side * -0.14,
+      0
+    );
+  }
+
+  // Hooded Instrument Binnacle & Emissive Digital Gauge Screen (positioned cleanly above steering column!)
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(0.46, 0.135, 0.20)),
+    dashAlcantaraMat,
+    0,
+    0.955,
+    0.34,
+    0.05
+  );
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(0.48, 0.024, 0.24)),
+    carbonMat,
+    0,
+    1.022,
+    0.32,
+    0.04
+  );
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.PlaneGeometry(0.41, 0.12)),
+    clusterScreenMat,
+    0,
+    0.958,
+    0.236,
+    0.16,
+    Math.PI,
+    0
+  );
+
+  // 7c. Slim Windshield A-Pillars, Upper Roof Header & Interior Rearview Mirror
+  for (const side of [-1, 1]) {
+    addCockpitMesh(
+      cockpitSprungGroup,
+      trackGeo(new THREE.BoxGeometry(0.055, 0.78, 0.065)),
+      dashAlcantaraMat,
+      side * 0.68,
+      1.16,
+      0.34,
+      -0.68,
+      0,
+      side * 0.14
+    );
+  }
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(1.36, 0.075, 0.26)),
+    dashAlcantaraMat,
+    0,
+    1.44,
+    -0.02
+  );
+  // Interior rearview mirror stalk & glass
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 8)),
+    darkMeshMat,
+    0,
+    1.39,
+    0.14
+  );
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.BoxGeometry(0.24, 0.062, 0.032)),
+    darkMeshMat,
+    0,
+    1.345,
+    0.14,
+    0.12
+  );
+  addCockpitMesh(
+    cockpitSprungGroup,
+    trackGeo(new THREE.PlaneGeometry(0.215, 0.046)),
+    chromeMat,
+    0,
+    1.345,
+    0.122,
+    0.12,
+    Math.PI,
+    0
+  );
+
+  // 7d. Angled Steering Column & Flat-Bottom 3-Spoke Motorsport Steering Wheel
+  const steeringColumnGroup = new THREE.Group();
+  steeringColumnGroup.position.set(0, 0.905, 0.085);
+  // Positive X rotation tilts +Y away from driver (+Z) so the wheel face looks UP toward driver eyes!
+  steeringColumnGroup.rotation.x = 0.34;
+  cockpitSprungGroup.add(steeringColumnGroup);
+
+  // Fixed steering column shroud behind the wheel
+  addCockpitMesh(
+    steeringColumnGroup,
+    trackGeo(new THREE.CylinderGeometry(0.052, 0.064, 0.24, 14)),
+    dashTrimMat,
+    0,
+    0,
+    0.13,
+    Math.PI / 2
+  );
+
+  // Rotating steering wheel assembly (rotates around local Z with -steerAngle * 2.65!)
+  const cockpitSteeringWheel = new THREE.Group();
+  steeringColumnGroup.add(cockpitSteeringWheel);
+
+  const wheelR = 0.155;
+  const wheelTube = 0.019;
+
+  // Main black leather/Alcantara rim
+  const rimGeo = trackGeo(new THREE.TorusGeometry(wheelR, wheelTube, lowPower ? 10 : 14, lowPower ? 24 : 36));
+  const rimMesh = new THREE.Mesh(rimGeo, leatherGripMat);
+  cockpitSteeringWheel.add(rimMesh);
+
+  // Contrasting 12-o'clock top-center alignment marker ring (makes steering angle immediately readable!)
+  const topMarkerMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: new THREE.Color(config.accentColor || '#f59e0b'),
+      emissive: new THREE.Color(config.accentColor || '#f59e0b'),
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+      metalness: 0.2,
+    })
+  );
+  const topMarkerGeo = trackGeo(new THREE.TorusGeometry(wheelR, wheelTube + 0.0025, 10, 8, 0.24));
+  const topMarker = new THREE.Mesh(topMarkerGeo, topMarkerMat);
+  topMarker.rotation.z = Math.PI * 0.5 - 0.12;
+  cockpitSteeringWheel.add(topMarker);
+
+  // Thickened ergonomic thumb grip bolsters at 10-and-2
+  for (const side of [-1, 1]) {
+    addCockpitMesh(
+      cockpitSteeringWheel,
+      trackGeo(new THREE.SphereGeometry(0.0235, 10, 8)),
+      leatherGripMat,
+      side * wheelR * 0.88,
+      wheelR * 0.48,
+      -0.002
+    );
+  }
+
+  // Brushed aluminum & carbon 3-spoke core + center boss + shift paddles
+  addCockpitMesh(
+    cockpitSteeringWheel,
+    trackGeo(new THREE.BoxGeometry(wheelR * 1.88, 0.036, 0.018)),
+    dashTrimMat,
+    0,
+    -0.006,
+    0.004
+  );
+  addCockpitMesh(
+    cockpitSteeringWheel,
+    trackGeo(new THREE.BoxGeometry(0.044, wheelR * 0.96, 0.018)),
+    dashTrimMat,
+    0,
+    -wheelR * 0.48,
+    0.004
+  );
+  addCockpitMesh(
+    cockpitSteeringWheel,
+    trackGeo(new THREE.CylinderGeometry(0.056, 0.062, 0.036, 18)),
+    carbonMat,
+    0,
+    0,
+    -0.004,
+    Math.PI / 2
+  );
+  addCockpitMesh(
+    cockpitSteeringWheel,
+    trackGeo(new THREE.CylinderGeometry(0.022, 0.022, 0.042, 14)),
+    accentMat,
+    0,
+    0,
+    -0.008,
+    Math.PI / 2
+  );
+  // Metallic shift paddles behind 9-and-3 spokes
+  for (const side of [-1, 1]) {
+    addCockpitMesh(
+      cockpitSteeringWheel,
+      trackGeo(new THREE.BoxGeometry(0.048, 0.095, 0.008)),
+      titaniumMat,
+      side * 0.108,
+      0.018,
+      0.028,
+      0,
+      side * 0.18,
+      0
+    );
+  }
+
+  // 5 Live RPM Shift LEDs across top of the steering wheel boss
+  const cockpitRpmLedMats: THREE.MeshStandardMaterial[] = [];
+  const ledColors = [0x22c55e, 0x22c55e, 0xfacc15, 0xef4444, 0xef4444];
+  const ledGeo = trackGeo(new THREE.BoxGeometry(0.013, 0.008, 0.008));
+  for (let i = 0; i < 5; i++) {
+    const ledMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: ledColors[i],
+        emissive: ledColors[i],
+        emissiveIntensity: 0.12,
+        roughness: 0.2,
+      })
+    );
+    cockpitRpmLedMats.push(ledMat);
+    addCockpitMesh(cockpitSteeringWheel, ledGeo, ledMat, (i - 2) * 0.019, 0.042, -0.022);
+  }
+
+  // 7e. Sculpted 3D Racing-Gloved Driver Hands Gripping the Wheel at 9-and-3!
+  //     (+X = Driver's LEFT hand, -X = Driver's RIGHT hand)
+  const buildGlovedHand = (side: 1 | -1): THREE.Object3D => {
+    const handGroup = new THREE.Group();
+    handGroup.position.set(side * (wheelR + 0.006), -0.004, -0.008);
+    cockpitSteeringWheel.add(handGroup);
+
+    // Back of hand / metacarpals curving smoothly onto the outer rim
+    addCockpitMesh(
+      handGroup,
+      trackGeo(new THREE.BoxGeometry(0.048, 0.088, 0.068)),
+      gloveLeatherMat,
+      side * 0.016,
+      -0.005,
+      -0.014,
+      0.16,
+      side * -0.18,
+      side * 0.14
+    );
+    // Racing knuckle guard accent strip across back of glove
+    addCockpitMesh(
+      handGroup,
+      trackGeo(new THREE.BoxGeometry(0.018, 0.072, 0.020)),
+      accentMat,
+      side * 0.036,
+      0.002,
+      0.004,
+      0.12,
+      side * -0.16,
+      side * 0.14
+    );
+
+    // Four curled fingers gripping firmly around the front & inside of the steering wheel rim
+    const fingerGeo = trackGeo(new THREE.CylinderGeometry(0.0095, 0.0105, 0.044, 8));
+    const fingerTipGeo = trackGeo(new THREE.CylinderGeometry(0.0085, 0.0095, 0.032, 8));
+    for (let f = 0; f < 4; f++) {
+      const fy = 0.030 - f * 0.021;
+      // Proximal phalanx wrapping over front edge of rim
+      addCockpitMesh(
+        handGroup,
+        fingerGeo,
+        gloveLeatherMat,
+        side * 0.006,
+        fy,
+        0.026,
+        0.18,
+        0,
+        side * 1.15
+      );
+      // Curled inner fingertip gripping inside of wheel rim
+      addCockpitMesh(
+        handGroup,
+        fingerTipGeo,
+        glovePalmMat,
+        -side * 0.014,
+        fy,
+        0.012,
+        0.06,
+        0,
+        side * 0.35
+      );
+    }
+
+    // Thumb resting naturally across the inner 9-and-3 steering spoke
+    addCockpitMesh(
+      handGroup,
+      trackGeo(new THREE.CylinderGeometry(0.011, 0.013, 0.056, 8)),
+      gloveLeatherMat,
+      -side * 0.024,
+      0.024,
+      -0.016,
+      0.24,
+      side * -0.35,
+      side * 1.12
+    );
+
+    // Glove wrist cuff with racing velcro strap
+    addCockpitMesh(
+      handGroup,
+      trackGeo(new THREE.CylinderGeometry(0.033, 0.036, 0.058, 12)),
+      gloveLeatherMat,
+      side * 0.024,
+      -0.036,
+      -0.046,
+      1.18,
+      0,
+      side * -0.38
+    );
+    addCockpitMesh(
+      handGroup,
+      trackGeo(new THREE.CylinderGeometry(0.0355, 0.0355, 0.014, 12)),
+      accentMat,
+      side * 0.024,
+      -0.032,
+      -0.042,
+      1.18,
+      0,
+      side * -0.38
+    );
+
+    // Exact wrist socket anchor used by RaceCanvas to aim & stretch the driver forearm every frame!
+    const wristAnchor = new THREE.Object3D();
+    wristAnchor.position.set(side * 0.030, -0.050, -0.064);
+    handGroup.add(wristAnchor);
+    return wristAnchor;
+  };
+
+  const cockpitLeftHandAnchor = buildGlovedHand(1);
+  const cockpitRightHandAnchor = buildGlovedHand(-1);
+
+  // 7f. Left & Right Articulated Racing-Suit Forearms (anchored at driver elbows, aimed at moving wrists!)
+  //     Built along local +Z from z = 0 (elbow) to z = 1.0 (wrist cuff) so scale.z = live distance!
+  const buildForearm = (side: 1 | -1): THREE.Group => {
+    const armGroup = new THREE.Group();
+    armGroup.position.set(side * 0.32, 0.68, -0.32);
+
+    const sleeveGeo = trackGeo(new THREE.CylinderGeometry(0.036, 0.052, 1.0, 12));
+    sleeveGeo.rotateX(Math.PI / 2);
+    sleeveGeo.translate(0, 0, 0.5);
+    const sleeve = new THREE.Mesh(sleeveGeo, suitSleeveMat);
+    armGroup.add(sleeve);
+
+    // Racing suit accent stripe along outer forearm
+    const stripeGeo = trackGeo(new THREE.BoxGeometry(0.016, 0.022, 0.96));
+    stripeGeo.translate(side * 0.036, 0.008, 0.5);
+    const stripe = new THREE.Mesh(stripeGeo, accentMat);
+    armGroup.add(stripe);
+
+    cockpitSprungGroup.add(armGroup);
+    return armGroup;
+  };
+
+  const cockpitLeftArm = buildForearm(1);
+  const cockpitRightArm = buildForearm(-1);
+
   return {
     root,
     bodyGroup,
@@ -1600,6 +2299,14 @@ export function buildVehicleMesh(
     spinWheels,
     brakeLightMat,
     nitroFlames,
+    cockpitGroup,
+    cockpitSprungGroup,
+    cockpitSteeringWheel,
+    cockpitLeftHandAnchor,
+    cockpitRightHandAnchor,
+    cockpitLeftArm,
+    cockpitRightArm,
+    cockpitRpmLedMats,
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

@@ -15,17 +15,13 @@ export type AeroSetup = 'low-drag' | 'balanced' | 'high-downforce';
 export type TrackId =
   | 'offroad-track'
   | 'hill-track'
-  | 'city-track'
-  | 'riverside-track'
-  | 'stadium-track'
-  | 'racing-track'
-  | 'gokart-track';
+  | 'city-track';
 export type TimeOfDay = 'morning' | 'evening' | 'night';
 export type ClimateMode = 'dynamic' | 'clear' | 'rain' | 'snow' | 'mist';
 export type ActiveWeather = 'clear' | 'rain' | 'snow' | 'mist';
 export type GameMode = 'quick-race' | 'last-man-standing' | 'multiplayer' | 'time-trial';
 export type PlatformType = 'Mobile iOS' | 'Mobile Android' | 'Tablet' | 'Desktop';
-export type CameraMode = 'chase' | 'far-chase' | 'hood' | 'bumper';
+export type CameraMode = 'chase' | 'far-chase' | 'cockpit' | 'hood' | 'bumper';
 export type TransmissionMode = 'auto' | 'manual';
 export type SteeringMode = 'buttons' | 'joystick' | 'gyro' | 'wheel';
 export type PerformanceMode = 'eco' | 'balanced' | 'high';
@@ -329,12 +325,8 @@ export const CHASSIS_SPECS: Record<ChassisId, ChassisSpec> = {
 
 export const TRACK_ORDER: TrackId[] = [
   'offroad-track',
-  'hill-track',
   'city-track',
-  'riverside-track',
-  'stadium-track',
-  'racing-track',
-  'gokart-track',
+  'hill-track',
 ];
 
 export const TRACK_SPECS: Record<TrackId, TrackSpec> = {
@@ -350,13 +342,13 @@ export const TRACK_SPECS: Record<TrackId, TrackSpec> = {
   },
   'hill-track': {
     id: 'hill-track',
-    name: 'Shiradi Hill Circuit',
-    location: 'Mountain Race Track',
-    lengthMeters: 12600,
+    name: 'Srisailam Hill Dam',
+    location: 'Nallamala Ghat & Dam',
+    lengthMeters: 2840,
     laps: 3,
     difficulty: 'GT Master',
     timeOfDay: 'Daylight',
-    description: '28-turn closed-loop mountain pass (+685 m climb) winding through thick Western Ghats forest, cliffside viewpoints, yellow guardrails, and a deep turquoise river valley.',
+    description: 'Two-hill Nallamala forest ghat circuit descending in front of the roaring Srisailam Dam spillway across the river gorge to the opposite hill, then returning directly on top of the dam crest.',
   },
   'city-track': {
     id: 'city-track',
@@ -367,46 +359,6 @@ export const TRACK_SPECS: Record<TrackId, TrackSpec> = {
     difficulty: 'Pro',
     timeOfDay: 'Daylight',
     description: 'Bustling old-city commercial bazaar street framed by multi-story shopfronts, vertical projecting signboards, crisscrossing overhead wires, zebra crossings, and parked auto-rickshaws.',
-  },
-  'riverside-track': {
-    id: 'riverside-track',
-    name: 'Riverside Track',
-    location: 'Emerald River Bend',
-    lengthMeters: 2180,
-    laps: 3,
-    difficulty: 'Club',
-    timeOfDay: 'Daylight',
-    description: 'Flowing valley circuit winding right beside a wide sparkling turquoise river and wooded pebble banks.',
-  },
-  'stadium-track': {
-    id: 'stadium-track',
-    name: 'Stadium Track',
-    location: 'Rush Arena Bowl',
-    lengthMeters: 1640,
-    laps: 3,
-    difficulty: 'Club',
-    timeOfDay: 'Twilight',
-    description: 'Floodlit motorsport arena ringed by towering grandstands, high-speed sweepers, and crisp infield chicanes.',
-  },
-  'racing-track': {
-    id: 'racing-track',
-    name: 'Racing Track',
-    location: 'Grand Prix Circuit',
-    lengthMeters: 2150,
-    laps: 3,
-    difficulty: 'Club',
-    timeOfDay: 'Daylight',
-    description: 'Classic Grand Prix tarmac with red-white apex kerbs, mud shoulders, and wide overtaking straights.',
-  },
-  'gokart-track': {
-    id: 'gokart-track',
-    name: 'Go-Kart Track',
-    location: 'Technical Kart Arena',
-    lengthMeters: 1588,
-    laps: 3,
-    difficulty: 'GT Master',
-    timeOfDay: 'Daylight',
-    description: 'Tire-walled karting arena packed with 12+ tight hairpins, flowing S-curves, and chained drift zones.',
   },
 };
 

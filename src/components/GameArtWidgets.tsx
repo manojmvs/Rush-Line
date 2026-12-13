@@ -266,69 +266,76 @@ export function TrackCardArt({
   if (trackId === 'hill-track') {
     return (
       <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Deep lush Western Ghats forest backdrop */}
-        <rect width="120" height="68" fill="#184220" />
-        {/* Deep Eastern Turquoise River Gorge winding down the right valley */}
+        {/* High Turquoise Srisailam Reservoir Lake at the top behind the dam */}
+        <rect width="120" height="68" fill="#1F5624" />
+        <path d="M0,0 L120,0 L120,16 L0,16 Z" fill="#4BB7CA" />
+        {/* Far wooded Nallamala headlands framing the reservoir */}
+        <path d="M0,0 L28,0 C26,7 18,12 0,14 Z" fill="#1B5022" />
+        <path d="M90,0 L120,0 L120,15 C106,13 96,7 90,0 Z" fill="#235E28" />
+
+        {/* Deep Krishna River Gorge flowing south between the two forested hills */}
         <path
-          d="M112,0 C104,12 114,22 104,34 C94,46 106,56 88,68"
-          stroke="#1E8BB0"
-          strokeWidth="12"
-          fill="none"
-          strokeLinecap="round"
+          d="M36,18 L70,18 L66,42 L58,68 L28,68 L34,42 Z"
+          fill="#227586"
         />
+        {/* Exposed pebble/boulder riverbanks lining the gorge */}
+        <path d="M66,28 L72,46 L63,68 L56,68 L62,45 Z" fill="#8C8078" opacity="0.82" />
+        <path d="M34,26 L30,48 L24,68 L30,68 L35,46 Z" fill="#7D726A" opacity="0.72" />
+        {/* Downstream white-water rapids streaks */}
+        <path d="M48,34 C46,44 52,52 44,64" stroke="#E0F7FF" strokeWidth="1.6" strokeDasharray="4 4" fill="none" opacity="0.7" />
+        <path d="M55,36 C54,48 48,56 52,66" stroke="#BAE6FD" strokeWidth="1.1" strokeDasharray="3 4" fill="none" opacity="0.6" />
+
+        {/* Two Steep Lush Green Nallamala Hills (Left West Hill & Right East Hill) */}
+        <path d="M0,14 L34,16 L28,68 L0,68 Z" fill="#215B25" />
+        <path d="M72,16 L120,14 L120,68 L63,68 Z" fill="#286B29" />
+        <circle cx="14" cy="36" r="14" fill="#2F7A2C" />
+        <circle cx="94" cy="32" r="16" fill="#32832D" />
+        <circle cx="108" cy="54" r="15" fill="#266826" />
+        <circle cx="16" cy="58" r="13" fill="#1D5222" />
+
+        {/* Monumental Srisailam Concrete Gravity Dam spanning straight across the gorge */}
+        <rect x="24" y="13" width="60" height="7.5" fill="#B9B5AA" stroke="#64625A" strokeWidth="0.6" />
+        {/* Rhythmic spillway piers */}
+        <g fill="#7C796F">
+          <rect x="33" y="14" width="1.8" height="6" />
+          <rect x="40" y="14" width="1.8" height="6" />
+          <rect x="47" y="14" width="1.8" height="6" />
+          <rect x="54" y="14" width="1.8" height="6" />
+          <rect x="61" y="14" width="1.8" height="6" />
+          <rect x="68" y="14" width="1.8" height="6" />
+        </g>
+
+        {/* Roaring Open Spillway Waterfall & Luminous Billowing Mist Spray Cloud */}
+        <path d="M46,16 L58,16 L62,28 L42,28 Z" fill="#FFFFFF" opacity="0.95" />
+        <ellipse cx="52" cy="28" rx="15" ry="6.5" fill="#F0FBFF" opacity="0.88" />
+        <ellipse cx="52" cy="26" rx="10" ry="4.5" fill="#FFFFFF" opacity="0.92" />
+
+        {/* Two-Hill Srisailam Ghat & Dam Route: Outbound in front of Dam -> West Hill -> Return ON TOP OF DAM! */}
         <path
-          d="M112,0 C104,12 114,22 104,34 C94,46 106,56 88,68"
-          stroke="#7DD3FC"
-          strokeWidth="2.4"
-          strokeDasharray="5 5"
-          fill="none"
-          opacity="0.72"
-        />
-        {/* Dense layered tropical forest canopy puffs */}
-        <circle cx="14" cy="14" r="14" fill="#215B26" />
-        <circle cx="48" cy="10" r="13" fill="#2A6D29" />
-        <circle cx="78" cy="12" r="12" fill="#215B26" />
-        <circle cx="56" cy="36" r="16" fill="#266427" />
-        <circle cx="62" cy="32" r="11" fill="#3B872C" />
-        <circle cx="10" cy="48" r="14" fill="#1D5023" />
-        {/* Shiradi Hill Circuit Switchback Ribbon — Yellow guardrail outer edge + Red/White kerbs + Charcoal asphalt */}
-        <path
-          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          d="M84,60 L84,48 C88,43 76,40 80,35 C82,32 76,34 68,36 L34,36 C24,36 20,44 22,52 C18,58 8,54 10,42 C12,30 14,19 24,15.5 L84,15.5 C98,15.5 106,24 102,34 C108,42 104,54 96,60 C92,63 84,63 84,60 Z"
           stroke="#FACC15"
-          strokeWidth="9.5"
+          strokeWidth="5.4"
           strokeLinejoin="round"
           fill="none"
         />
         <path
-          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
-          stroke="#DC2626"
-          strokeWidth="7.8"
-          strokeDasharray="3 3"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        <path
-          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          d="M84,60 L84,48 C88,43 76,40 80,35 C82,32 76,34 68,36 L34,36 C24,36 20,44 22,52 C18,58 8,54 10,42 C12,30 14,19 24,15.5 L84,15.5 C98,15.5 106,24 102,34 C108,42 104,54 96,60 C92,63 84,63 84,60 Z"
           stroke="#334155"
-          strokeWidth="5.6"
+          strokeWidth="3.4"
           strokeLinejoin="round"
           fill="none"
         />
         <path
-          d="M32,58 L70,58 C84,58 76,46 86,40 C98,34 80,26 92,18 C100,12 86,6 72,8 C58,10 52,18 40,14 C28,10 20,20 34,26 C46,32 18,38 28,46 C34,50 14,54 32,58 Z"
+          d="M84,60 L84,48 C88,43 76,40 80,35 C82,32 76,34 68,36 L34,36 C24,36 20,44 22,52 C18,58 8,54 10,42 C12,30 14,19 24,15.5 L84,15.5 C98,15.5 106,24 102,34 C108,42 104,54 96,60 C92,63 84,63 84,60 Z"
           stroke="#F8FAFC"
-          strokeWidth="0.9"
-          strokeDasharray="3 3"
+          strokeWidth="0.7"
+          strokeDasharray="2.5 2.5"
           fill="none"
-          opacity="0.75"
+          opacity="0.82"
         />
-        {/* Crimson & Checkered START / FINISH Gantry */}
-        <rect x="42" y="51" width="22" height="5" rx="1" fill="#7F1D1D" stroke="#0F172A" strokeWidth="1" />
-        <rect x="42" y="55" width="2.6" height="7" fill="#0F172A" />
-        <rect x="61.4" y="55" width="2.6" height="7" fill="#0F172A" />
-        {/* Soft valley mist wisps */}
-        <ellipse cx="96" cy="54" rx="14" ry="4" fill="#F1F5F9" opacity="0.32" />
-        <ellipse cx="14" cy="60" rx="12" ry="3.5" fill="#F1F5F9" opacity="0.28" />
+
+        {/* Start / Finish Gantry on East Hill heading toward Srisailam Dam */}
+        <rect x="78" y="51" width="12" height="3.6" rx="0.8" fill="#7F1D1D" stroke="#0F172A" strokeWidth="0.8" />
       </svg>
     );
   }
@@ -416,116 +423,5 @@ export function TrackCardArt({
     );
   }
 
-  if (trackId === 'riverside-track') {
-    return (
-      <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Sunny sky */}
-        <rect width="120" height="68" fill="#46B3F7" />
-        <ellipse cx="82" cy="11" rx="15" ry="4" fill="#FFFFFF" opacity="0.92" />
-        {/* Distant hills */}
-        <polygon points="0,32 30,14 64,32" fill="#6D97C0" />
-        <polygon points="48,32 82,16 120,32" fill="#5D87B1" />
-        {/* Lush green riverbank */}
-        <rect x="0" y="30" width="120" height="38" fill="#4EB032" />
-        {/* Wide turquoise sparkling river on right */}
-        <path d="M62,68 Q78,48 92,30 L120,30 L120,68 Z" fill="#1CA9E6" />
-        <path d="M74,64 Q88,52 98,36" stroke="#7DD3FC" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.85" />
-        <path d="M90,62 Q102,54 112,44" stroke="#E0F2FE" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.7" />
-        {/* Sandy pebble embankment */}
-        <path d="M55,68 Q72,48 86,30 L93,30 Q79,48 64,68 Z" fill="#D8C299" />
-        {/* Riverside curving asphalt road */}
-        <path d="M6,68 Q34,46 58,30 L74,30 Q54,48 38,68 Z" fill="#303846" />
-        <path d="M22,68 Q44,48 66,30" stroke="#F8FAFC" strokeWidth="1.8" strokeDasharray="5 4" fill="none" opacity="0.8" />
-        {/* Pine trees on left bank */}
-        <polygon points="14,12 4,34 24,34" fill="#2A8A26" />
-        <polygon points="14,6 7,21 21,21" fill="#61CA33" />
-        <polygon points="34,16 26,34 42,34" fill="#349729" />
-      </svg>
-    );
-  }
-
-  if (trackId === 'stadium-track') {
-    return (
-      <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Crisp arena twilight-blue sky */}
-        <rect width="120" height="68" fill="#1E4682" />
-        {/* Stadium floodlight towers */}
-        <rect x="14" y="6" width="3" height="24" fill="#94A3B8" />
-        <rect x="9" y="5" width="13" height="5" fill="#FEF9C3" />
-        <rect x="103" y="6" width="3" height="24" fill="#94A3B8" />
-        <rect x="98" y="5" width="13" height="5" fill="#FEF9C3" />
-        {/* Multi-tier encircling stadium grandstand + white canopy */}
-        <path d="M0,26 Q60,14 120,26 L120,40 L0,40 Z" fill="#1E293B" />
-        <path d="M0,22 Q60,10 120,22 L120,26 Q60,14 0,26 Z" fill="#F1F5F9" />
-        {/* Crowd color bands */}
-        <path d="M6,29 Q60,19 114,29" stroke="#FFD014" strokeWidth="2.5" strokeDasharray="4 3" fill="none" />
-        <path d="M4,34 Q60,24 116,34" stroke="#E5252B" strokeWidth="2.5" strokeDasharray="5 4" fill="none" />
-        {/* Mowed stadium turf */}
-        <rect x="0" y="38" width="120" height="30" fill="#3FA12C" />
-        <rect x="0" y="46" width="120" height="8" fill="#49B433" />
-        {/* Wide oval/arena motorsport circuit + red/white kerbs */}
-        <path d="M8,68 Q60,42 112,68 Z" fill="#2A313D" />
-        <path d="M8,68 Q60,42 112,68" stroke="#E5252B" strokeWidth="3.5" strokeDasharray="6 6" fill="none" />
-        <path d="M8,68 Q60,42 112,68" stroke="#FFFFFF" strokeWidth="3.5" strokeDasharray="6 6" strokeDashoffset="6" fill="none" />
-        <path d="M28,68 Q60,52 92,68" stroke="#FFD014" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-      </svg>
-    );
-  }
-
-  if (trackId === 'gokart-track') {
-    return (
-      <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {/* Crisp sunny sky */}
-        <rect width="120" height="68" fill="#3FA2EE" />
-        <ellipse cx="78" cy="11" rx="15" ry="4.5" fill="#FFFFFF" opacity="0.9" />
-        {/* Mountain ridge */}
-        <polygon points="0,33 28,15 56,33" fill="#789CC2" />
-        <polygon points="22,19 28,15 34,19" fill="#FFFFFF" />
-        {/* Bright meadow */}
-        <rect x="0" y="31" width="120" height="37" fill="#4BA82E" />
-        {/* Sweeping tight S-curve kart asphalt + red/white kerbs */}
-        <path d="M12,68 Q34,46 66,50 Q92,53 96,35 L110,35 Q106,62 66,62 Q40,62 34,68 Z" fill="#2F3744" />
-        <path d="M12,68 Q34,46 66,50 Q92,53 96,35" stroke="#E5252B" strokeWidth="3.2" strokeDasharray="6 5" fill="none" />
-        <path d="M12,68 Q34,46 66,50 Q92,53 96,35" stroke="#FFFFFF" strokeWidth="3.2" strokeDasharray="5 6" strokeDashoffset="5" fill="none" />
-        {/* Red kart canopy + pine trees */}
-        <rect x="10" y="26" width="26" height="8" fill="#DC2626" />
-        <rect x="12" y="34" width="22" height="7" fill="#1E293B" />
-        <polygon points="106,12 96,32 116,32" fill="#2F8E27" />
-        <polygon points="106,7 99,21 113,21" fill="#68CF35" />
-        <polygon points="56,16 48,32 64,32" fill="#3B9E29" />
-      </svg>
-    );
-  }
-
-  // Default: Racing Track (Grand Prix Circuit with sunlit alpine backdrop, gantry, asphalt & red-white kerbs)
-  return (
-    <svg viewBox="0 0 120 68" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {/* Vivid blue sky */}
-      <rect width="120" height="68" fill="#41A6F4" />
-      <ellipse cx="32" cy="11" rx="14" ry="4" fill="#FFFFFF" opacity="0.92" />
-      {/* Snow-capped peaks */}
-      <polygon points="48,32 76,10 106,32" fill="#779EC6" />
-      <polygon points="69,16 76,10 83,16 76,19" fill="#F8FAFC" />
-      {/* Meadow */}
-      <rect x="0" y="30" width="120" height="38" fill="#4FAF30" />
-      {/* Wide Grand Prix Tarmac */}
-      <polygon points="16,68 54,32 74,32 108,68" fill="#2C3442" />
-      {/* Center line */}
-      <line x1="64" y1="33" x2="62" y2="68" stroke="#F8FAFC" strokeWidth="2" strokeDasharray="5 5" opacity="0.7" />
-      {/* Red & White Kerbs */}
-      <line x1="16" y1="68" x2="54" y2="32" stroke="#E5252B" strokeWidth="4" strokeDasharray="6 6" />
-      <line x1="16" y1="68" x2="54" y2="32" stroke="#FFFFFF" strokeWidth="4" strokeDasharray="6 6" strokeDashoffset="6" />
-      <line x1="108" y1="68" x2="74" y2="32" stroke="#E5252B" strokeWidth="4" strokeDasharray="6 6" />
-      <line x1="108" y1="68" x2="74" y2="32" stroke="#FFFFFF" strokeWidth="4" strokeDasharray="6 6" strokeDashoffset="6" />
-      {/* Overhead Start Gantry */}
-      <rect x="46" y="21" width="36" height="5" fill="#0F172A" />
-      <rect x="46" y="21" width="4" height="15" fill="#1E293B" />
-      <rect x="78" y="21" width="4" height="15" fill="#1E293B" />
-      {/* Pine trees flanking circuit */}
-      <polygon points="14,10 4,34 24,34" fill="#2F8E27" />
-      <polygon points="14,5 7,21 21,21" fill="#64CC34" />
-      <polygon points="108,12 98,34 118,34" fill="#2F8E27" />
-      <polygon points="108,7 101,22 115,22" fill="#64CC34" />
-    </svg>
-  );
+  return null;
 }

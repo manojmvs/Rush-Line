@@ -77,7 +77,7 @@ const STORAGE_CLIMATE_KEY = 'apex-circuit-climate-v1';
 const STORAGE_BEST_TIMES_KEY = 'apex-circuit-best-times-v1';
 const STORAGE_PERF_KEY = 'apex-circuit-perf-v1';
 
-const CAMERA_ORDER: CameraMode[] = ['chase', 'far-chase', 'hood', 'bumper'];
+const CAMERA_ORDER: CameraMode[] = ['chase', 'cockpit', 'far-chase', 'hood', 'bumper'];
 const CLIMATE_ORDER: ClimateMode[] = ['dynamic', 'rain', 'snow', 'mist', 'clear'];
 
 function loadBestTimes(): Partial<Record<TrackId, number>> {

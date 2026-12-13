@@ -50,8 +50,14 @@ export interface PhysicsCar {
   shiftBoostTimer: number;
   shiftPrompt: 'up' | 'down' | null;
   pitch: number; // suspension dive/squat
+  pitchVel: number; // suspension pitch angular velocity (rad/s)
   roadPitch: number; // terrain incline/decline pitch along hills & ramps
   roll: number; // suspension body roll
+  rollVel: number; // suspension roll angular velocity (rad/s)
+  suspensionHeave: number; // vertical sprung-body travel relative to wheels (m)
+  suspensionHeaveVel: number; // vertical suspension velocity (m/s)
+  roadBumpEnergy: number; // 0..1 live road roughness & impact jounce feedback
+  suspensionDistance: number; // cumulative travel distance for spatially-locked bumps
   wheelSpin: number;
   airborne: boolean;
   airTime: number;
@@ -193,8 +199,14 @@ export function createPhysicsCar(
     shiftBoostTimer: 0,
     shiftPrompt: null,
     pitch: 0,
+    pitchVel: 0,
     roadPitch: 0,
     roll: 0,
+    rollVel: 0,
+    suspensionHeave: 0,
+    suspensionHeaveVel: 0,
+    roadBumpEnergy: 0,
+    suspensionDistance: 0,
     wheelSpin: 0,
     airborne: false,
     airTime: 0,
@@ -371,7 +383,7 @@ export function stepCarPhysics(
   transmission: TransmissionMode = 'auto',
   ramps: TrackRamp[] = [],
   diversions: TrackDiversion[] = [],
-  trackId: TrackId = 'racing-track',
+  trackId: TrackId = 'offroad-track',
   poleColliders: TrackPoleCollider[] = [],
   boxColliders: TrackBoxCollider[] = [],
   breakables: BreakableProp[] = [],
@@ -394,8 +406,6 @@ export function stepCarPhysics(
     car.config.aero === 'high-downforce' ? 1.35 : car.config.aero === 'balanced' ? 1.0 : 0.65;
   const aeroDragDelta =
     car.config.aero === 'high-downforce' ? 0.045 : car.config.aero === 'balanced' ? 0.015 : -0.02;
-  const suspRollFactor =
-    car.config.suspension === 'stiff' ? 0.62 : car.config.suspension === 'balanced' ? 0.92 : 1.22;
 
   const safePace = THREE.MathUtils.clamp(paceMultiplier, 0.85, 1.28);
   const baseTopSpeedMs = (stats.topSpeedKmh / 3.6) * safePace;
@@ -466,8 +476,8 @@ export function stepCarPhysics(
     car.surface = 'kerb';
     surfaceGrip = 0.86;
     surfaceDrag = 0.028;
-    surfaceSpeedFactor = trackId === 'offroad-track' || trackId === 'riverside-track' ? 0.84 : 0.76;
-    surfaceBrakeDrag = trackId === 'offroad-track' || trackId === 'riverside-track' ? 2.2 : 3.8;
+    surfaceSpeedFactor = trackId === 'offroad-track' ? 0.84 : 0.76;
+    surfaceBrakeDrag = trackId === 'offroad-track' ? 2.2 : 3.8;
   } else if (trackId === 'offroad-track') {
     // Area 83 packed dirt verge right up to the 3D red/white tire barriers
     car.surface = 'offtrack';
@@ -475,15 +485,8 @@ export function stepCarPhysics(
     surfaceDrag = 0.038;
     surfaceSpeedFactor = 0.76;
     surfaceBrakeDrag = 3.4;
-  } else if (trackId === 'riverside-track') {
-    // Open side road & grassy shoulder — drivable between wooden fences, trees, poles, boulders & logs!
-    car.surface = 'offtrack';
-    surfaceGrip = 0.72;
-    surfaceDrag = 0.045;
-    surfaceSpeedFactor = 0.68;
-    surfaceBrakeDrag = 4.2;
   } else {
-    // Circuit runoff shoulder before visible Armco/tire barrier
+    // Hill / circuit runoff shoulder before visible Armco/guardrail barrier
     car.surface = 'offtrack';
     surfaceGrip = 0.68;
     surfaceDrag = 0.052;
@@ -836,11 +839,10 @@ export function stepCarPhysics(
   // =========================================================================
   const isDirtTrack = trackId === 'offroad-track';
   const isHillTrack = trackId === 'hill-track';
-  const isKartTrack = trackId === 'gokart-track';
   const isCityTrack = trackId === 'city-track';
   const trackDriftEase = isDirtTrack
     ? 1.22
-    : isKartTrack || isHillTrack
+    : isHillTrack
     ? 1.14
     : isCityTrack
     ? 1.12
@@ -854,19 +856,17 @@ export function stepCarPhysics(
 
   // Flexible, nimble speed-sensitive steering (crisp turn-in at corner speeds, composed on fast straights)
   const curvedSteer = Math.sign(input.steer) * Math.pow(Math.min(1, absSteerIn), 1.08);
-  const speedSteerScale =
-    isHillTrack || isKartTrack
-      ? 1 / (1 + absSpeed * 0.032 + absSpeed * absSpeed * 0.00032)
-      : 1 / (1 + absSpeed * 0.038 + absSpeed * absSpeed * 0.00038);
-  const trackSteerGain =
-    isHillTrack || isKartTrack ? 1.16 : isCityTrack || isDirtTrack ? 1.08 : 1.04;
+  const speedSteerScale = isHillTrack
+    ? 1 / (1 + absSpeed * 0.032 + absSpeed * absSpeed * 0.00032)
+    : 1 / (1 + absSpeed * 0.038 + absSpeed * absSpeed * 0.00038);
+  const trackSteerGain = isHillTrack ? 1.16 : isCityTrack || isDirtTrack ? 1.08 : 1.04;
   const highSpeedFactor = THREE.MathUtils.clamp(absSpeed / 52, 0, 1);
   const maxLockedSteer = THREE.MathUtils.lerp(0.46, 0.19, highSpeedFactor);
   const rawTargetSteer = -curvedSteer * spec.maxSteerRad * trackSteerGain * speedSteerScale;
   const targetSteer = THREE.MathUtils.clamp(rawTargetSteer, -maxLockedSteer, maxLockedSteer);
   const steerLambda =
     absSteerIn > 0.01
-      ? THREE.MathUtils.lerp(isHillTrack || isKartTrack ? 13.0 : 12.0, isHillTrack || isKartTrack ? 8.8 : 8.2, highSpeedFactor)
+      ? THREE.MathUtils.lerp(isHillTrack ? 13.0 : 12.0, isHillTrack ? 8.8 : 8.2, highSpeedFactor)
       : 16.0;
   car.steerAngle = THREE.MathUtils.damp(car.steerAngle, targetSteer, steerLambda, dt);
   if (absSteerIn < 0.01 && Math.abs(car.steerAngle) < 0.0008) {
@@ -980,13 +980,12 @@ export function stepCarPhysics(
     }
   }
 
-  const maxYawCap =
-    isHillTrack || isKartTrack
-      ? THREE.MathUtils.lerp(1.88, 2.22, car.driftState)
-      : THREE.MathUtils.lerp(1.68, 2.04, car.driftState);
+  const maxYawCap = isHillTrack
+    ? THREE.MathUtils.lerp(1.88, 2.22, car.driftState)
+    : THREE.MathUtils.lerp(1.68, 2.04, car.driftState);
   const maxYawForSpeed = Math.min(
     maxYawCap,
-    ((isHillTrack || isKartTrack ? 46 : 42) * totalGrip) / Math.max(9.5, absSpeed)
+    ((isHillTrack ? 46 : 42) * totalGrip) / Math.max(9.5, absSpeed)
   );
   const rawYaw = (kinematicYaw + driftOversteer + slipSelfAlign) * (0.88 + 0.12 * surfaceGrip);
   const targetYawRate = THREE.MathUtils.clamp(rawYaw, -maxYawForSpeed, maxYawForSpeed);
@@ -1116,13 +1115,10 @@ export function stepCarPhysics(
   const postBarrierOffset = barrierOffset - postCityTight * 0.65 + postDivInfo.extraOuter * 0.72;
   // Road corridor bounds:
   // - City Track: narrow Indian bazaar street bounded tightly by continuous shoulder-to-shoulder shopfronts!
-  // - Riverside: cars can enter the side road & meadow gaps; wooden fences, trees, poles, rocks & logs block!
-  // - Closed Circuits (Area 83 Off-Road / Racing / Hill / Stadium / Go-Kart): cars stay bounded by visible tire/Armco barriers!
+  // - Off-Road & Hill Circuits: cars stay bounded by visible tire/Armco/cliff barriers!
   const maxLat =
     trackId === 'city-track'
       ? postBarrierOffset - 0.85
-      : trackId === 'riverside-track'
-      ? postBarrierOffset + 24.0
       : postBarrierOffset - 1.02;
 
   const applySolidBorderCollision = (
@@ -1137,14 +1133,13 @@ export function stepCarPhysics(
     const tanVel = car.vx * s.tangent.x + car.vz * s.tangent.z;
     const preSpeed = Math.hypot(car.vx, car.vz);
     const slideDir = tanVel >= -0.6 ? 1 : -1;
-    const isTyreWall = trackId === 'gokart-track';
+    const isTyreWall = trackId === 'offroad-track';
 
-    // Go-Kart Track: realistic reactive tyre-stack movement on impact OR high-speed grazing!
+    // Off-Road Track: reactive tyre-barrier impact feedback on grazing/collision
     if (isTyreWall && (intoWallVel > 0.22 || preSpeed > 4.2)) {
       const directHit = Math.max(0, intoWallVel) / 13.5;
       const grazeHit = preSpeed > 4.2 ? Math.min(0.42, (preSpeed - 3.5) / 34) : 0;
       const tyreHitStrength = Math.min(1, 0.14 + Math.max(directHit, grazeHit));
-      // Outward wall normal points opposite to pushDir (into the tyre stacks!)
       impactNearbyTyres(
         breakables,
         updatedClosest.index,
@@ -1163,8 +1158,10 @@ export function stepCarPhysics(
       if (intoWallVel > 0.75) {
         const hitStrength = Math.min(1, 0.24 + (intoWallVel - 0.6) / 12.5);
         barrierImpact = Math.max(barrierImpact, hitStrength);
-        car.roll = THREE.MathUtils.clamp(car.roll - pushDir * hitStrength * 0.1, -0.13, 0.13);
-        car.pitch = THREE.MathUtils.clamp(car.pitch - hitStrength * 0.045, -0.07, 0.07);
+        car.rollVel = THREE.MathUtils.clamp(car.rollVel + pushDir * hitStrength * 0.95, -1.6, 1.6);
+        car.pitchVel = THREE.MathUtils.clamp(car.pitchVel + hitStrength * 0.65, -1.2, 1.2);
+        car.suspensionHeaveVel = THREE.MathUtils.clamp(car.suspensionHeaveVel - hitStrength * 0.75, -2.5, 2.0);
+        car.roadBumpEnergy = Math.min(1, car.roadBumpEnergy + hitStrength * 0.65);
       }
 
       // Noticeable solid collision speed scrub + crisp lateral rebound (rubbery cushion feel on tyre barriers!)
@@ -1613,8 +1610,13 @@ export function stepCarPhysics(
         car.gear = 2;
         car.yawRate = 0;
         car.pitch = 0;
+        car.pitchVel = 0;
         car.roadPitch = 0;
         car.roll = 0;
+        car.rollVel = 0;
+        car.suspensionHeave = 0;
+        car.suspensionHeaveVel = 0;
+        car.roadBumpEnergy = 0;
         car.driftAngle = 0;
         car.driftIntensity = 0;
         car.airborne = false;
@@ -1648,22 +1650,138 @@ export function stepCarPhysics(
   }
 
   // Responsive road & airborne pitch so front/rear bumpers hug hills & sculpted road jumps seamlessly
+  const prevRoadPitch = car.roadPitch;
   const targetRoadPitch = car.airborne
     ? THREE.MathUtils.clamp(-Math.atan2(car.vy, Math.max(14, absSpeed)) * 0.68, -0.38, 0.26)
     : -Math.atan(THREE.MathUtils.clamp(postDirectionalSlope, -0.42, 0.42));
   car.roadPitch = THREE.MathUtils.damp(car.roadPitch, targetRoadPitch, car.airborne ? 6.5 : 22, dt);
 
-  // Suspension pitch & roll (aerodynamically stiffened at high speed so chassis stays rock-steady)
-  const aeroStiffScale = THREE.MathUtils.lerp(1.0, 0.55, highSpeedFactor);
+  // =========================================================================
+  // 6. SPRING-DAMPER SUSPENSION PHYSICS (Heave, Weight-Transfer Pitch & Roll)
+  //    Gives authentic tactile car-driving feel: throttle squat, gear-shift kick,
+  //    brake nose-dive, outward cornering roll, surface/dirt/kerb jounce, and
+  //    deep compression + damped rebound on jump landings!
+  // =========================================================================
+  const suspSpec =
+    car.config.suspension === 'stiff'
+      ? { kHeave: 132, cHeave: 16.5, kPitch: 96, cPitch: 13.8, kRoll: 92, cRoll: 13.2, travel: 0.80 }
+      : car.config.suspension === 'soft'
+      ? { kHeave: 76, cHeave: 10.8, kPitch: 56, cPitch: 9.0, kRoll: 52, cRoll: 8.6, travel: 1.24 }
+      : { kHeave: 100, cHeave: 13.2, kPitch: 74, cPitch: 11.2, kRoll: 70, cRoll: 10.8, travel: 1.0 };
+
+  const aeroStiffScale = THREE.MathUtils.lerp(1.0, 0.62, highSpeedFactor);
+  const speedFeel = THREE.MathUtils.clamp(absSpeed / 14, 0, 1.35);
+
+  // Advance spatially-locked road travel distance so suspension ripples match real ground speed
+  if (!car.airborne) {
+    car.suspensionDistance += absSpeed * dt;
+  }
+
+  // Inject physical impulses on jumps, landings, gear shifts, and sudden road crest/dip transitions
+  if (launchedJump) {
+    car.suspensionHeaveVel += 0.68;
+    car.pitchVel -= 0.28;
+  }
+  if (landedImpact > 0) {
+    car.suspensionHeaveVel = Math.max(-3.6, car.suspensionHeaveVel - landedImpact * 2.55);
+    car.pitchVel = Math.min(2.2, car.pitchVel + landedImpact * 1.15);
+    car.roadBumpEnergy = Math.min(1, car.roadBumpEnergy + landedImpact * 0.95);
+  }
+  if (shiftedGear === 1 && input.throttle > 0.3 && !car.airborne) {
+    // Tactile driveline kick + rear squat on upshift
+    car.pitchVel -= 0.26 * suspSpec.travel;
+    car.suspensionHeaveVel -= 0.14 * suspSpec.travel;
+  } else if (shiftedGear === -1 && vForward > 6 && !car.airborne) {
+    // Engine-braking nose dip on downshift
+    car.pitchVel += 0.16 * suspSpec.travel;
+  }
+
+  // Road surface micro-undulation, dirt-track washboard, city cobbles & kerb rumble excitation
+  let bumpHeaveForce = 0;
+  let bumpPitchForce = 0;
+  let bumpRollForce = 0;
+  let rawBumpEnergy = 0;
+  if (!car.airborne && absSpeed > 1.2) {
+    const d = car.suspensionDistance;
+    const lowWave = Math.sin(d * 0.52) * 0.55 + Math.sin(d * 1.18 + 1.3) * 0.45;
+    const midWave = Math.sin(d * 2.45 + 0.7) * 0.6 + Math.cos(d * 3.85 + 2.1) * 0.4;
+    const sideWave = Math.sin(d * 1.92 + 0.4) * 0.6 + Math.sin(d * 4.35 + 1.7) * 0.4;
+
+    const trackBaseRough =
+      trackId === 'offroad-track' ? 1.55 : trackId === 'city-track' ? 0.85 : 0.72;
+    const surfaceExtra =
+      car.surface === 'offtrack' ? 2.15 : car.surface === 'kerb' ? 1.55 : 0;
+    const roughAmp = (trackBaseRough + surfaceExtra) * speedFeel;
+
+    bumpHeaveForce = (lowWave * 0.68 + midWave * 0.48) * roughAmp * 1.38;
+    bumpPitchForce = (midWave * 0.55 - lowWave * 0.25) * roughAmp * 0.55;
+    bumpRollForce =
+      sideWave * roughAmp * (car.surface === 'kerb' ? 1.05 : 0.62) +
+      (car.surface === 'kerb' ? Math.sign(closest.lateral || 1) * speedFeel * 0.72 : 0);
+
+    // Road slope transition (entering hills, valleys & ramp transitions compresses/unloads suspension!)
+    const roadSlopeDelta = THREE.MathUtils.clamp((car.roadPitch - prevRoadPitch) / Math.max(0.008, dt), -2.2, 2.2);
+    bumpHeaveForce += roadSlopeDelta * absSpeed * 0.085;
+    bumpPitchForce -= roadSlopeDelta * 1.15;
+
+    rawBumpEnergy = THREE.MathUtils.clamp((Math.abs(lowWave) * 0.4 + Math.abs(midWave) * 0.6) * roughAmp * 0.28, 0, 1);
+  }
+  car.roadBumpEnergy = THREE.MathUtils.damp(car.roadBumpEnergy, rawBumpEnergy, rawBumpEnergy > car.roadBumpEnergy ? 18 : 7, dt);
+
+  // Target equilibrium heave: aero downforce gently lowers ride height at high speed; airborne wheels droop (+0.055m)
+  const targetHeave = car.airborne
+    ? 0.058
+    : THREE.MathUtils.clamp(-0.000014 * aeroDownforce * vForward * vForward - (car.braking ? 0.014 : 0), -0.045, 0.02);
+
+  // Target equilibrium pitch: acceleration squats rear (pitch < 0 -> nose up), braking dives nose (pitch > 0 -> nose down)
+  const effectiveLongG = longAccel + (car.nitroActive ? 4.2 : 0) + (car.driftBoostTimer > 0 ? 2.5 : 0);
   const targetPitch = car.airborne
     ? 0
-    : THREE.MathUtils.clamp(-longAccel * 0.0017 * suspRollFactor * aeroStiffScale, -0.04, 0.04);
+    : THREE.MathUtils.clamp(
+        -effectiveLongG * 0.0028 * suspSpec.travel * aeroStiffScale,
+        -0.068,
+        0.072
+      );
+
+  // Target equilibrium roll: outward centrifugal body lean (+latG leans roof toward outside of corner!)
   const latG = vForward * car.yawRate;
+  const driftRollLean = !car.airborne ? -Math.sign(vLateral || 0) * Math.min(1, Math.abs(vLateral) / 14) * 0.018 * car.driftState : 0;
   const targetRoll = car.airborne
     ? 0
-    : THREE.MathUtils.clamp(-latG * 0.0024 * suspRollFactor * aeroStiffScale, -0.06, 0.06);
-  car.pitch = THREE.MathUtils.damp(car.pitch, targetPitch, 6.5, dt);
-  car.roll = THREE.MathUtils.damp(car.roll, targetRoll, 6.5, dt);
+    : THREE.MathUtils.clamp(
+        (latG * 0.0036 + driftRollLean) * suspSpec.travel * aeroStiffScale,
+        -0.095,
+        0.095
+      );
+
+  // 2nd-order semi-implicit Euler spring-damper integration (stable at 60Hz fixed physics step)
+  const heaveAcc =
+    -suspSpec.kHeave * (car.suspensionHeave - targetHeave) -
+    suspSpec.cHeave * car.suspensionHeaveVel +
+    bumpHeaveForce;
+  car.suspensionHeaveVel += heaveAcc * dt;
+  car.suspensionHeave = THREE.MathUtils.clamp(
+    car.suspensionHeave + car.suspensionHeaveVel * dt,
+    -0.115,
+    0.105
+  );
+  if (car.suspensionHeave <= -0.114 && car.suspensionHeaveVel < 0) car.suspensionHeaveVel *= -0.18;
+  if (car.suspensionHeave >= 0.104 && car.suspensionHeaveVel > 0) car.suspensionHeaveVel *= -0.15;
+
+  const pitchAcc =
+    -suspSpec.kPitch * (car.pitch - targetPitch) -
+    suspSpec.cPitch * car.pitchVel +
+    bumpPitchForce;
+  car.pitchVel += pitchAcc * dt;
+  car.pitch = THREE.MathUtils.clamp(car.pitch + car.pitchVel * dt, -0.095, 0.095);
+
+  const rollAcc =
+    -suspSpec.kRoll * (car.roll - targetRoll) -
+    suspSpec.cRoll * car.rollVel +
+    bumpRollForce;
+  car.rollVel += rollAcc * dt;
+  car.roll = THREE.MathUtils.clamp(car.roll + car.rollVel * dt, -0.115, 0.115);
+
   car.wheelSpin += (vForward / 0.35) * dt;
 
   const speedKmh = Math.abs(vForward) * 3.6;
@@ -1860,12 +1978,16 @@ export function resolveCarCollisions(
           a.yawRate = THREE.MathUtils.clamp(a.yawRate - Math.sign(leverA || 1) * Math.abs(leverA) * yawKick * 0.45, -1.65, 1.65);
           b.yawRate = THREE.MathUtils.clamp(b.yawRate + Math.sign(leverB || 1) * Math.abs(leverB) * yawKick * 0.45, -1.65, 1.65);
 
-          // 4. Visual chassis jolt (suspension roll & pitch shock)
+          // 4. Visual chassis jolt (suspension spring-damper heave, roll & pitch shock)
           const impactNorm = Math.min(1, closingSpeed / 14);
-          a.roll = THREE.MathUtils.clamp(a.roll + (bestNx * cosA - bestNz * sinA) * impactNorm * 0.085, -0.11, 0.11);
-          b.roll = THREE.MathUtils.clamp(b.roll - (bestNx * cosB - bestNz * sinB) * impactNorm * 0.085, -0.11, 0.11);
-          a.pitch = THREE.MathUtils.clamp(a.pitch - (bestNx * sinA + bestNz * cosA) * impactNorm * 0.05, -0.07, 0.07);
-          b.pitch = THREE.MathUtils.clamp(b.pitch + (bestNx * sinB + bestNz * cosB) * impactNorm * 0.05, -0.07, 0.07);
+          a.rollVel = THREE.MathUtils.clamp(a.rollVel + (bestNx * cosA - bestNz * sinA) * impactNorm * 0.95, -1.6, 1.6);
+          b.rollVel = THREE.MathUtils.clamp(b.rollVel - (bestNx * cosB - bestNz * sinB) * impactNorm * 0.95, -1.6, 1.6);
+          a.pitchVel = THREE.MathUtils.clamp(a.pitchVel - (bestNx * sinA + bestNz * cosA) * impactNorm * 0.72, -1.3, 1.3);
+          b.pitchVel = THREE.MathUtils.clamp(b.pitchVel + (bestNx * sinB + bestNz * cosB) * impactNorm * 0.72, -1.3, 1.3);
+          a.suspensionHeaveVel = THREE.MathUtils.clamp(a.suspensionHeaveVel - impactNorm * 0.68, -2.5, 2.0);
+          b.suspensionHeaveVel = THREE.MathUtils.clamp(b.suspensionHeaveVel - impactNorm * 0.68, -2.5, 2.0);
+          a.roadBumpEnergy = Math.min(1, a.roadBumpEnergy + impactNorm * 0.75);
+          b.roadBumpEnergy = Math.min(1, b.roadBumpEnergy + impactNorm * 0.75);
 
           maxImpact = Math.max(maxImpact, impactNorm);
           if (!playerId || a.id === playerId || b.id === playerId) {
@@ -1942,8 +2064,8 @@ export function computeAiInput(
   const carStats = computeVehicleStats(car.config);
   const carTopMs = carStats.topSpeedKmh / 3.6;
 
-  // Dynamic speed-matched lookahead: tighter in hairpins so AI hugs apexes cleanly, longer on fast straights
-  const isTightTrack = trackId === 'gokart-track' || trackId === 'city-track';
+  // Dynamic speed-matched lookahead: tighter in city streets so AI hugs apexes cleanly, longer on fast straights
+  const isTightTrack = trackId === 'city-track';
   const lookAhead = Math.round(
     (isTightTrack ? 7 : 9) + Math.min(isTightTrack ? 12 : 16, absSpeed * (isTightTrack ? 0.21 : 0.25))
   );

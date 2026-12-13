@@ -86,38 +86,23 @@ interface RaceHudProps {
 const CAMERA_LABELS: Record<CameraMode, string> = {
   chase: 'Chase',
   'far-chase': 'Wide',
+  cockpit: 'Cockpit',
   hood: 'Hood',
   bumper: 'Bumper',
 };
 
 const TRACK_OBJECTIVES: Record<TrackId, { challenge: string; tip: string }> = {
   'offroad-track': {
-    challenge: 'Launch off 8 road-blended off-road jumps, take split diversions & rally-drift the dirt bends.',
-    tip: 'Steer hard into corners to auto-drift and hit JUMP lanes for massive airtime + Nitro!',
+    challenge: 'Launch off straightaway off-road jumps & rally-drift the red-white barrier dirt bends.',
+    tip: 'Steer hard into corners to auto-drift and feel the dirt suspension soak up every jump!',
   },
   'hill-track': {
-    challenge: 'Conquer 28 forested Shiradi Ghat switchbacks (+685 m climb) above the misty turquoise river valley.',
-    tip: 'Trail-brake smoothly into mountain hairpins to hold crisp drifts along the red-white kerbs.',
+    challenge: 'Descend the Nallamala Ghat in front of Srisailam Dam, climb the opposite hill & blast back across the dam crest.',
+    tip: 'Drift cleanly through mountain switchbacks and carry full speed straight across the top of the dam.',
   },
   'city-track': {
-    challenge: 'Thread downtown split-boulevard diversions & drift 90° street corners at full attack.',
+    challenge: 'Thread narrow old-city bazaar streets, dodge parked roadside traffic & drift sharp urban corners.',
     tip: 'Exit every corner drift cleanly to trigger an automatic Drift Boost surge!',
-  },
-  'riverside-track': {
-    challenge: 'Choose the fastest river split lane & chain sweeping powerslides along the bend.',
-    tip: 'Auto-drift around high-speed sweepers to charge Nitro and pull away on straights.',
-  },
-  'stadium-track': {
-    challenge: 'Dominate the floodlit Rush Arena Bowl, split forks & razor infield chicanes.',
-    tip: 'Pitch hard left-right through the infield to trigger high-multiplier corner drifts.',
-  },
-  'racing-track': {
-    challenge: 'Attack split-route GP diversions, clip red-white apexes & unleash Nitro on straights.',
-    tip: 'Hold smooth automatic drifts through hairpins for instant exit speed boost.',
-  },
-  'gokart-track': {
-    challenge: 'Chain rapid hairpin auto-drifts & split-lane overtakes across the tight kart arena.',
-    tip: 'Link consecutive turns smoothly to stack 4× drift multipliers and Nitro energy.',
   },
 };
 
@@ -1739,14 +1724,8 @@ export function RaceHud({
                     : trackId === 'offroad-track'
                     ? 'Rolling Hills Dirt Rally'
                     : trackId === 'hill-track'
-                    ? 'Shiradi Mountain Pass'
-                    : trackId === 'city-track'
-                    ? 'Old City Bazaar Street'
-                    : trackId === 'riverside-track'
-                    ? 'Riverside Circuit Road'
-                    : trackId === 'stadium-track'
-                    ? 'Arena Motorsport Tarmac'
-                    : 'Racing Tarmac'}
+                    ? 'Srisailam Ghat & Dam Road'
+                    : 'Old City Bazaar Street'}
                 </div>
               </div>
             </div>
