@@ -52,7 +52,7 @@ import {
 import { ApexLogo } from './GameArtWidgets.tsx';
 import type { TouchInputState } from './RaceCanvas.tsx';
 
-type HoldControlKey = 'left' | 'right' | 'gas' | 'brake' | 'reverse' | 'nitro';
+type HoldControlKey = 'left' | 'right' | 'gas' | 'brake' | 'reverse' | 'drift' | 'nitro';
 
 interface RaceHudProps {
   trackId: TrackId;
@@ -118,6 +118,7 @@ const EMPTY_PRESSED: Record<HoldControlKey, boolean> = {
   gas: false,
   brake: false,
   reverse: false,
+  drift: false,
   nitro: false,
 };
 
@@ -286,6 +287,7 @@ export function RaceHud({
       gas: false,
       brake: false,
       reverse: false,
+      drift: false,
       nitro: false,
     };
     activePointersRef.current.forEach((control) => {
@@ -298,7 +300,7 @@ export function RaceHud({
     ref.gas = next.gas;
     ref.brake = next.brake;
     ref.reverse = next.reverse;
-    ref.handbrake = false;
+    ref.handbrake = next.drift;
     ref.nitro = next.nitro;
 
     setPressed((prev) => {
@@ -308,6 +310,7 @@ export function RaceHud({
         prev.gas === next.gas &&
         prev.brake === next.brake &&
         prev.reverse === next.reverse &&
+        prev.drift === next.drift &&
         prev.nitro === next.nitro
       ) {
         return prev;
@@ -1662,19 +1665,32 @@ export function RaceHud({
         <div className="flex items-end gap-2 mb-6 sm:mb-8 mr-1 sm:mr-2">
           {showTouchControls && !telemetry.finished && !paused ? (
             <div className="pointer-events-auto flex flex-col items-end gap-3 sm:gap-3.5">
-              {/* Upper Row: Dedicated REV + Iconic Glowing Circular Yellow Nitro Bolt (No Drift Button Needed!) */}
-              <div className="flex items-center gap-4 sm:gap-5">
+              {/* Upper Row: Dedicated REV + DRIFT Handbrake + Glowing Circular Yellow Nitro Bolt */}
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
                 <button
                   type="button"
                   {...bindHoldControl('reverse')}
                   aria-label="Reverse Gear"
-                  className={`touch-control -skew-x-10 h-10 px-4 border-2 font-display italic font-black text-xs transition-colors ${
+                  className={`touch-control -skew-x-10 h-10 px-3 sm:px-3.5 border-2 font-display italic font-black text-xs transition-colors ${
                     pressed.reverse || isReverse
                       ? 'bg-sky-400 border-white text-[#0B1220]'
                       : 'bg-[#0D1626]/82 border-sky-400/70 text-sky-200'
                   }`}
                 >
                   <span className="block skew-x-10">REV</span>
+                </button>
+
+                <button
+                  type="button"
+                  {...bindHoldControl('drift')}
+                  aria-label="Handbrake Drift"
+                  className={`touch-control -skew-x-10 h-11 px-3.5 sm:px-4 border-2 font-display italic font-black text-xs transition-transform ${
+                    pressed.drift
+                      ? 'bg-[#FF6A00] border-white text-white scale-95 shadow-[0_0_20px_rgba(255,106,0,0.85)]'
+                      : 'bg-[#1D110A]/85 border-[#FF6A00] text-[#FFB36B] shadow-[0_0_12px_rgba(255,106,0,0.35)]'
+                  }`}
+                >
+                  <span className="block skew-x-10">DRIFT</span>
                 </button>
 
                 {/* Iconic Glowing Yellow Circular Nitro Button (matches Game_UI_Screen!) */}

@@ -895,6 +895,7 @@ export function RaceCanvas({
       let gpThrottle = 0;
       let gpBrake = 0;
       let gpNitro = false;
+      let gpHandbrake = false;
       let gpShiftUp = false;
       let gpShiftDown = false;
 
@@ -925,10 +926,11 @@ export function RaceCanvas({
         const flightDown = !isStandard && gp.axes.length > 1 && (gp.axes[1] ?? 0) > 0.15 ? gp.axes[1] ?? 0 : 0;
         gpBrake = Math.max(lt > 0.05 ? lt : 0, btnDown(2) ? 1 : 0, rStickDown, flightDown);
 
-        // Nitro: B/Circle (1) or RB (5) in Automatic mode
+        // Nitro: B/Circle (1) or RB (5) in Automatic mode; Handbrake Drift: LB (4) in Automatic mode
         const rbDown = btnDown(5);
         const lbDown = btnDown(4);
         gpNitro = btnDown(1) || (transmissionModeRef.current === 'auto' && rbDown);
+        gpHandbrake = transmissionModeRef.current === 'auto' && lbDown;
 
         // Manual Gear Shifts: RB upshift / LB downshift (edge-triggered)
         if (transmissionModeRef.current === 'manual') {
@@ -981,8 +983,8 @@ export function RaceCanvas({
           : Math.abs(gpSteer) > 0.005
           ? THREE.MathUtils.clamp(gpSteer, -1, 1)
           : THREE.MathUtils.clamp(touchAnalogSteer, -1, 1);
-      // Drifting triggers automatically & naturally while turning — no manual drift button needed!
-      const handbrake = false;
+      // Handbrake / Drift: Spacebar on desktop, DRIFT button on mobile touch, or LB on gamepad!
+      const handbrake = keys.has('Space') || Boolean(t.handbrake) || gpHandbrake;
       const nitro = keys.has('ShiftLeft') || keys.has('ShiftRight') || t.nitro || gpNitro;
       const shiftUp = pendingShiftUp || t.shiftUpPending || gpShiftUp;
       const shiftDown = pendingShiftDown || t.shiftDownPending || gpShiftDown;
